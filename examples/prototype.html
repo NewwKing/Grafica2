@@ -1,0 +1,379 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+	<meta charset="utf-8">
+	<meta name="viewport" content="width=device-width, user-scalable=no, minimum-scale=1.0, maximum-scale=1.0">
+	<title>Robot Llallagueño 🤖 | Franz Villca Aro</title>
+	<style>
+		body { margin: 0; overflow: hidden; background: #0d0d0d; font-family: 'Courier New', monospace; }
+		#info {
+			position: fixed; top: 10px; width: 100%; text-align: center; color: #00c853; z-index: 100;
+			text-shadow: 0 0 8px rgba(0,200,83,0.7);
+			font-size: 14px;
+		}
+		#micBtn {
+			position: fixed; bottom: 20px; right: 20px; z-index: 100;
+			padding: 14px 24px; font-size: 16px; font-weight: bold;
+			background: #00c853; color: white; border: none; border-radius: 50px;
+			cursor: pointer; box-shadow: 0 4px 15px rgba(0,0,0,0.5);
+			transition: all 0.3s; backdrop-filter: blur(5px);
+		}
+		#micBtn:hover { transform: scale(1.05); background: #00a040; }
+		#status {
+			position: fixed; bottom: 80px; right: 20px; color: white; 
+			background: rgba(0,0,0,0.6); padding: 8px 16px; border-radius: 8px;
+			font-size: 14px; display: none;
+		}
+	</style>
+</head>
+<body>
+	<div id="info">🤖 Robot Llallagueño — por Franz Villca Aro | 🇧🇴 Llallagua, Potosí</div>
+	<div id="status"></div>
+	<button id="micBtn">🤖 Hablar</button>
+
+	<script type="importmap">
+		{
+			"imports": {
+				"three": "https://unpkg.com/three@0.166.1/build/three.module.js",
+				"three/addons/": "https://unpkg.com/three@0.166.1/examples/jsm/"
+			}
+		}
+	</script>
+
+	<script type="module">
+		import * as THREE from 'three';
+		import { GUI } from 'three/addons/libs/lil-gui.module.min.js';
+		import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+
+		// ===== VARIABLES GLOBALES =====
+		let container, camera, scene, renderer, model, face, mixer, actions = {};
+		let eyeLeft, eyeRight, activeAction, previousAction, recognition, isListening = false, isSpeaking = false;
+		let clock = new THREE.Clock();
+
+		// ===== INIT =====
+		init();
+
+		function init() {
+			container = document.createElement('div');
+			document.body.appendChild(container);
+
+			camera = new THREE.PerspectiveCamera(45, window.innerWidth / window.innerHeight, 0.1, 100);
+			camera.position.set(-5, 2.5, 8);
+			camera.lookAt(0, 1.5, 0);
+
+			scene = new THREE.Scene();
+			scene.background = new THREE.Color(0x0a0a0a);
+			scene.fog = new THREE.Fog(0x0a0a0a, 10, 30);
+
+			// Luz
+			const hemiLight = new THREE.HemisphereLight(0xffffff, 0x444444, 2);
+			hemiLight.position.set(0, 20, 0);
+			scene.add(hemiLight);
+
+			const dirLight = new THREE.DirectionalLight(0xffffff, 2);
+			dirLight.position.set(5, 10, 5);
+			dirLight.castShadow = true;
+			scene.add(dirLight);
+
+			// Suelo
+			const ground = new THREE.Mesh(
+				new THREE.PlaneGeometry(30, 30),
+				new THREE.MeshStandardMaterial({ color: 0x1a1a1a, roughness: 0.9 })
+			);
+			ground.rotation.x = -Math.PI / 2;
+			ground.position.y = -0.5;
+			scene.add(ground);
+
+			// Cargar modelo
+			const loader = new GLTFLoader();
+			loader.load(
+				'https://raw.githubusercontent.com/mrdoob/three.js/dev/examples/models/gltf/RobotExpressive/RobotExpressive.glb',
+				gltf => {
+					model = gltf.scene;
+					model.scale.set(1.5, 1.5, 1.5);
+					model.position.y = -0.5;
+					scene.add(model);
+					createGUI(model, gltf.animations);
+				},
+				undefined,
+				e => console.error('Error al cargar modelo', e)
+			);
+
+			// Renderer
+			renderer = new THREE.WebGLRenderer({ antialias: true });
+			renderer.setSize(window.innerWidth, window.innerHeight);
+			renderer.setPixelRatio(window.devicePixelRatio);
+			renderer.shadowMap.enabled = true;
+			container.appendChild(renderer.domElement);
+
+			window.addEventListener('resize', onWindowResize);
+			renderer.setAnimationLoop(animate);
+		}
+
+		// ===== GUI Y SETUP =====
+		function createGUI(model, animations) {
+			const states = ['Idle', 'Walking', 'Running', 'Dance', 'Death', 'Sitting', 'Standing'];
+			const emotes = ['Jump', 'Yes', 'No', 'Wave', 'Punch', 'ThumbsUp'];
+
+			// Mixer y acciones
+			mixer = new THREE.AnimationMixer(model);
+			actions = {};
+			animations.forEach(clip => {
+				const action = mixer.clipAction(clip);
+				actions[clip.name] = action;
+				if (emotes.includes(clip.name) || ['Death', 'Sitting', 'Standing'].includes(clip.name)) {
+					action.clampWhenFinished = true;
+					action.loop = THREE.LoopOnce;
+				}
+			});
+
+			// Ojos y cara
+			eyeLeft = model.getObjectByName('Eye_L');
+			eyeRight = model.getObjectByName('Eye_R');
+			face = model.getObjectByName('Head_4'); // Nombre exacto del modelo
+
+			if (eyeLeft && eyeRight) startEyeTracking();
+			if (face) console.log('✅ Expresiones:', Object.keys(face.morphTargetDictionary));
+
+			// Acción inicial
+			activeAction = actions['Idle'] || Object.values(actions)[0];
+			activeAction?.play();
+
+			// Iniciar reconocimiento
+			setupSpeech();
+
+			// Botón de mic
+			document.getElementById('micBtn').addEventListener('click', toggleListening);
+		}
+
+		// ===== RECONOCIMIENTO DE VOZ =====
+		function setupSpeech() {
+			if (!('SpeechRecognition' in window || 'webkitSpeechRecognition' in window)) {
+				showStatus('❌ Navegador no soporta voz', 3000);
+				return;
+			}
+
+			window.addEventListener('click', () => speechSynthesis.getVoices(), { once: true });
+
+			const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+			recognition = new SpeechRecognition();
+			recognition.continuous = false;
+			recognition.interimResults = false;
+			recognition.lang = 'es-BO';
+
+			recognition.onresult = (event) => {
+				const transcript = event.results[0][0].transcript.trim().toLowerCase();
+				showStatus(`🗨️ "${transcript}"`, 2500);
+				console.log('Escuché:', transcript);
+
+				const map = [
+					// States
+					{ words: ['quieto', 'idle', 'parado', 'descansar'], action: 'Idle' },
+					{ words: ['camina', 'caminar', 'andar'], action: 'Walking' },
+					{ words: ['corre', 'correr', 'rápido', 'running'], action: 'Running' },
+					{ words: ['baila', 'danza', 'dance'], action: 'Dance' },
+					{ words: ['muere', 'muerto', 'adiós', 'death'], action: 'Death' },
+					{ words: ['siéntate', 'sentado', 'sitting'], action: 'Sitting' },
+					{ words: ['de pie', 'levantado', 'standing'], action: 'Standing' },
+					// Emotes
+					{ words: ['salta', 'brinca', 'jump'], action: 'Jump' },
+					{ words: ['sí', 'yes', 'claro', 'afirmativo'], action: 'Yes' },
+					{ words: ['no', 'nop', 'nunca', 'negativo'], action: 'No' },
+					{ words: ['saluda', 'hola', 'wave'], action: 'Wave' },
+					{ words: ['pelea', 'golpea', 'punch'], action: 'Punch' },
+					{ words: ['pulgar arriba', 'bien', 'thums', 'thumbs'], action: 'ThumbsUp' },
+					// Expresiones
+					{ words: ['enojado', 'molesto', 'angry'], expression: 'Angry' },
+					{ words: ['sorprendido', 'asombro', 'wow', 'surprised'], expression: 'Surprised' },
+					{ words: ['triste', 'llorar', 'pena', 'sad'], expression: 'Sad' }
+				];
+
+				let matched = false;
+				for (const { words, action, expression } of map) {
+					if (words.some(w => transcript.includes(w))) {
+						if (action && actions[action]) {
+							fadeToAction(action, 0.3);
+							speakRobot(`Ejecutando: ${action}`);
+						}
+						if (expression) {
+							triggerExpression(expression, 1.0, 2500);
+							speakRobot(`Expresión: ${expression}`);
+						}
+						matched = true;
+						break;
+					}
+				}
+
+				if (!matched) speakRobot('Comando no reconocido, bro.');
+			};
+
+			recognition.onerror = (e) => {
+				console.warn('Error de voz:', e.error);
+				if (e.error === 'not-allowed') showStatus('🔇 ¿Permitiste el micrófono?', 4000);
+			};
+
+			recognition.onend = () => {
+				if (isListening) setTimeout(() => recognition.start(), 500);
+			};
+		}
+
+		function toggleListening() {
+			if (!recognition) setupSpeech();
+			if (isListening) {
+				recognition.stop();
+				isListening = false;
+				document.getElementById('micBtn').innerText = '🤖 Hablar';
+				document.getElementById('micBtn').style.background = '#00c853';
+			} else {
+				recognition.start();
+				isListening = true;
+				document.getElementById('micBtn').innerText = '⏹️ Escuchando...';
+				document.getElementById('micBtn').style.background = '#d32f2f';
+				speakRobot('Modo voz activado.');
+			}
+		}
+
+		// ===== ANIMACIONES Y EXPRESIONES =====
+		function fadeToAction(name, duration = 0.3) {
+			if (!actions[name]) return;
+
+			previousAction?.fadeOut(duration);
+			previousAction = activeAction;
+
+			activeAction = actions[name];
+			activeAction
+				.reset()
+				.setEffectiveTimeScale(1)
+				.setEffectiveWeight(1)
+				.fadeIn(duration)
+				.play();
+
+			// Expresiones automáticas
+			const expMap = {
+				'Running': 'Surprised',
+				'Dance': 'Happy',
+				'Death': 'Sad',
+				'Jump': 'Surprised',
+				'Yes': 'Happy',
+				'No': 'Angry',
+				'Wave': 'Happy',
+				'Punch': 'Angry',
+				'ThumbsUp': 'Happy'
+			};
+			const exp = expMap[name];
+			if (exp && face && face.morphTargetDictionary[exp] !== undefined) {
+				triggerExpression(exp, 1.0, name === 'Death' ? 4000 : 2000);
+			}
+		}
+
+		function triggerExpression(name, intensity = 1.0, holdMs = 2000) {
+			if (!face || !face.morphTargetDictionary) return;
+			const idx = face.morphTargetDictionary[name];
+			if (idx === undefined) return;
+
+			face.morphTargetInfluences[idx] = intensity;
+			setTimeout(() => {
+				if (!face) return;
+				const start = Date.now();
+				const animate = () => {
+					const t = Math.min((Date.now() - start) / 800, 1);
+					face.morphTargetInfluences[idx] = intensity * (1 - t);
+					if (t < 1) requestAnimationFrame(animate);
+				};
+				animate();
+			}, holdMs);
+		}
+
+		// ===== VOZ DE ROBOT =====
+		function speakRobot(text) {
+			if (isSpeaking) return;
+			isSpeaking = true;
+
+			const utterance = new SpeechSynthesisUtterance(text);
+			utterance.pitch = 0.6;
+			utterance.rate = 0.85;
+			utterance.volume = 1;
+
+			const voices = speechSynthesis.getVoices();
+			const esVoice = voices.find(v => v.lang.startsWith('es')) || null;
+			if (esVoice) utterance.voice = esVoice;
+
+			utterance.onend = () => {
+				isSpeaking = false;
+				// Parpadeo post-habla
+				const blinkIdx = face?.morphTargetDictionary?.['Blink'];
+				if (blinkIdx !== undefined) {
+					face.morphTargetInfluences[blinkIdx] = 1;
+					setTimeout(() => { if (face) face.morphTargetInfluences[blinkIdx] = 0; }, 120);
+				}
+			};
+
+			speechSynthesis.speak(utterance);
+			console.log(`🤖 → "${text}"`);
+		}
+
+		// ===== SEGUIMIENTO DE OJOS =====
+		function startEyeTracking() {
+			const raycaster = new THREE.Raycaster();
+			const mouse = new THREE.Vector2();
+			const eyeTarget = new THREE.Object3D();
+			scene.add(eyeTarget);
+
+			const basePosL = eyeLeft.position.clone();
+			const basePosR = eyeRight.position.clone();
+
+			window.addEventListener('mousemove', (e) => {
+				mouse.x = (e.clientX / window.innerWidth) * 2 - 1;
+				mouse.y = -(e.clientY / window.innerHeight) * 2 + 1;
+			});
+
+			function updateEyes() {
+				requestAnimationFrame(updateEyes);
+
+				raycaster.setFromCamera(mouse, camera);
+				eyeTarget.position.copy(camera.position).add(
+					new THREE.Vector3(0, 0.5, 5).applyQuaternion(camera.quaternion)
+				);
+
+				if (eyeLeft) {
+					eyeLeft.lookAt(eyeTarget.position);
+					eyeLeft.position.lerpVectors(basePosL, basePosL.clone().add(new THREE.Vector3(
+						Math.sin(Date.now() * 0.001) * 0.005,
+						Math.sin(Date.now() * 0.0013) * 0.005,
+						0
+					)), 0.1);
+				}
+				if (eyeRight) {
+					eyeRight.lookAt(eyeTarget.position);
+					eyeRight.position.lerpVectors(basePosR, basePosR.clone().add(new THREE.Vector3(
+						Math.sin(Date.now() * 0.0011) * 0.005,
+						Math.sin(Date.now() * 0.0014) * 0.005,
+						0
+					)), 0.1);
+				}
+			}
+			updateEyes();
+		}
+
+		// ===== UTILS =====
+		function showStatus(msg, time = 2000) {
+			const el = document.getElementById('status');
+			el.textContent = msg;
+			el.style.display = 'block';
+			setTimeout(() => el.style.display = 'none', time);
+		}
+
+		function onWindowResize() {
+			camera.aspect = window.innerWidth / window.innerHeight;
+			camera.updateProjectionMatrix();
+			renderer.setSize(window.innerWidth, window.innerHeight);
+		}
+
+		function animate() {
+			const delta = clock.getDelta();
+			if (mixer) mixer.update(delta);
+			renderer.render(scene, camera);
+		}
+	</script>
+</body>
+</html>

@@ -1,0 +1,329 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, user-scalable=no, minimum-scale=1.0, maximum-scale=1.0">
+  <title>Cargando Llallagua...</title>
+  <style>
+    body {
+      margin: 0;
+      overflow: hidden;
+      background: #000;
+      font-family: 'Courier New', monospace;
+    }
+    #container {
+      position: absolute;
+      width: 100%;
+      height: 100%;
+    }
+    #progress-container {
+      position: absolute;
+      bottom: 3vh;
+      left: 50%;
+      transform: translateX(-50%);
+      width: 70%;
+      max-width: 600px;
+      text-align: center;
+    }
+    #progress-bar {
+      height: 4px;
+      background: rgba(0, 200, 83, 0.2);
+      border-radius: 2px;
+      overflow: hidden;
+      margin: 0 auto 8px;
+    }
+    #progress-fill {
+      height: 100%;
+      width: 0%;
+      background: linear-gradient(90deg, #00c853, #ffffff, #00c853);
+      background-size: 200% 100%;
+      animation: progressGlow 2s infinite;
+      box-shadow: 0 0 12px rgba(0, 200, 83, 0.6);
+      border-radius: 2px;
+    }
+    #progress-text {
+      color: #00c853;
+      font-size: 0.9em;
+      letter-spacing: 1px;
+      text-shadow: 0 0 6px rgba(0, 200, 83, 0.5);
+    }
+    @keyframes progressGlow {
+      0%, 100% { background-position: 0% 50%; }
+      50% { background-position: 200% 50%; }
+    }
+  </style>
+</head>
+<body>
+  <div id="container"></div>
+  <div id="progress-container">
+    <div id="progress-bar"><div id="progress-fill"></div></div>
+    <div id="progress-text">CARGANDO DATOS GEOLOGICOS... ⛏️</div>
+  </div>
+
+  <!-- ✨ Shaders -->
+  <script type="x-shader/x-vertex" id="vertexshader">
+    uniform float amplitude;
+    attribute vec3 displacement;
+    attribute vec3 customColor;
+    varying vec3 vColor;
+    void main() {
+      vec3 newPosition = position + amplitude * displacement;
+      vColor = customColor;
+      gl_Position = projectionMatrix * modelViewMatrix * vec4(newPosition, 1.0);
+    }
+  </script>
+
+  <script type="x-shader/x-fragment" id="fragmentshader">
+    uniform vec3 color;
+    uniform float opacity;
+    varying vec3 vColor;
+    void main() {
+      gl_FragColor = vec4(vColor * color, opacity);
+    }
+  </script>
+
+  <script type="x-shader/x-vertex-particles" id="particleVS">
+    uniform float time;
+    attribute float alpha;
+    attribute vec3 color;
+    varying vec3 vColor;
+    varying float vAlpha;
+    void main() {
+      vColor = color;
+      vAlpha = alpha;
+      vec4 mvPosition = modelViewMatrix * vec4(position, 1.0);
+      gl_PointSize = 2.0 + sin(time * 2.0 + position.y * 0.01) * 1.0;
+      gl_Position = projectionMatrix * mvPosition;
+    }
+  </script>
+
+  <script type="x-shader/x-fragment-particles" id="particleFS">
+    varying vec3 vColor;
+    varying float vAlpha;
+    void main() {
+      vec2 uv = gl_PointCoord - 0.5;
+      float r = length(uv);
+      if (r > 0.5) discard;
+      float alpha = smoothstep(0.5, 0.0, r) * vAlpha;
+      gl_FragColor = vec4(vColor, alpha);
+    }
+  </script>
+
+  <script type="importmap">
+    {
+      "imports": {
+        "three": "https://unpkg.com/three@0.168.0/build/three.module.js",
+        "three/addons/": "https://unpkg.com/three@0.168.0/examples/jsm/"
+      }
+    }
+  </script>
+
+  <script type="module">
+    import * as THREE from 'three';
+    import { FontLoader } from 'three/addons/loaders/FontLoader.js';
+    import { TextGeometry } from 'three/addons/geometries/TextGeometry.js';
+
+    const scene = new THREE.Scene();
+    scene.background = new THREE.Color(0x000808);
+
+    const camera = new THREE.PerspectiveCamera(35, window.innerWidth / window.innerHeight, 1, 2000);
+    camera.position.z = 600;
+
+    const renderer = new THREE.WebGLRenderer({ antialias: true });
+    renderer.setPixelRatio(window.devicePixelRatio);
+    renderer.setSize(window.innerWidth, window.innerHeight);
+    document.getElementById('container').appendChild(renderer.domElement);
+
+    // === Texto Shader Material ===
+    const textUniforms = {
+      amplitude: { value: 0.0 },
+      opacity: { value: 0.95 },
+      color: { value: new THREE.Color(0xffffff) }
+    };
+
+    const shaderMat = new THREE.ShaderMaterial({
+      uniforms: textUniforms,
+      vertexShader: document.getElementById('vertexshader').textContent,
+      fragmentShader: document.getElementById('fragmentshader').textContent,
+      blending: THREE.AdditiveBlending,
+      depthTest: false,
+      transparent: true
+    });
+
+    // === Partículas ===
+    const particleCount = 2000;
+    const pos = new Float32Array(particleCount * 3);
+    const cols = new Float32Array(particleCount * 3);
+    const alphas = new Float32Array(particleCount);
+
+    const green = new THREE.Color(0x00c853);
+    const white = new THREE.Color(0xffffff);
+
+    for (let i = 0; i < particleCount; i++) {
+      pos[i * 3] = (Math.random() - 0.5) * 800;
+      pos[i * 3 + 1] = Math.random() * 1200 + 600;
+      pos[i * 3 + 2] = (Math.random() - 0.5) * 200;
+
+      const c = Math.random() > 0.5 ? green : white;
+      cols[i * 3] = c.r;
+      cols[i * 3 + 1] = c.g;
+      cols[i * 3 + 2] = c.b;
+      alphas[i] = Math.random() * 0.8 + 0.2;
+    }
+
+    const particleGeo = new THREE.BufferGeometry();
+    particleGeo.setAttribute('position', new THREE.BufferAttribute(pos, 3));
+    particleGeo.setAttribute('color', new THREE.BufferAttribute(cols, 3));
+    particleGeo.setAttribute('alpha', new THREE.BufferAttribute(alphas, 1));
+
+    const particleUniforms = { time: { value: 0 } };
+
+    const particleMat = new THREE.ShaderMaterial({
+      uniforms: particleUniforms,
+      vertexShader: document.getElementById('particleVS').textContent,
+      fragmentShader: document.getElementById('particleFS').textContent,
+      transparent: true,
+      depthWrite: false
+    });
+
+    const particles = new THREE.Points(particleGeo, particleMat);
+    scene.add(particles);
+
+    // ✅ CARGAR FUENTE Y CREAR TEXTO CON `depth` ✅
+    const loader = new FontLoader();
+    loader.load('https://unpkg.com/three@0.168.0/examples/fonts/optimer_bold.typeface.json', (font) => {
+      // 🔥 CORRECCIÓN: `height` → `depth`
+      const textGeo = new TextGeometry('LLALLAGUA', {
+        font: font,
+        size: 60,
+        depth: 10, // ✅ ANTES ERA `height`, AHORA `depth`
+        curveSegments: 8,
+        bevelEnabled: true,
+        bevelThickness: 4,
+        bevelSize: 2,
+        bevelSegments: 4
+      });
+
+      textGeo.center();
+
+      const count = textGeo.attributes.position.count;
+      const disp = new THREE.Float32BufferAttribute(count * 3, 3);
+      const custColor = new THREE.Float32BufferAttribute(count * 3, 3);
+
+      for (let i = 0; i < count; i++) {
+        disp.setXYZ(i,
+          (Math.random() - 0.5) * 0.5,
+          (Math.random() - 0.5) * 0.5,
+          (Math.random() - 0.5) * 0.5
+        );
+      }
+
+      const color = new THREE.Color();
+      for (let i = 0; i < custColor.count; i++) {
+        color.set(i % 30 < 15 ? 0x00c853 : 0xffffff);
+        color.toArray(custColor.array, i * 3);
+      }
+
+      textGeo.setAttribute('displacement', disp);
+      textGeo.setAttribute('customColor', custColor);
+
+      // ✅ Usamos WireframeGeometry + LineSegments para efecto "líneas energéticas"
+      const wire = new THREE.WireframeGeometry(textGeo);
+      const line = new THREE.LineSegments(wire, shaderMat);
+      line.rotation.x = -0.1;
+      scene.add(line);
+
+      simulateLoading(line);
+    });
+
+    function simulateLoading(textMesh) {
+      let progress = 0;
+      const fill = document.getElementById('progress-fill');
+      const textEl = document.getElementById('progress-text');
+      const msgs = [
+        "Conectando con Cerro Rico... ⛏️",
+        "Descargando mapas geológicos... 🗺️",
+        "Sincronizando sikus ancestrales... 🎶",
+        "Cargando portal Llallagueño... 🌀",
+        "Verificando credenciales FRZ... ✅"
+      ];
+      let idx = 0;
+
+      const int = setInterval(() => {
+        progress += Math.random() * 6;
+        if (progress > 100) progress = 100;
+        fill.style.width = `${progress}%`;
+        if (Math.random() > 0.7 && idx < msgs.length - 1) {
+          idx++;
+          textEl.textContent = msgs[idx];
+        }
+
+        // Efecto de "activación" al 70%
+        if (progress > 70) {
+          textUniforms.amplitude.value = 0.8 + 0.7 * Math.sin(Date.now() * 0.002);
+        }
+
+        if (progress >= 100) {
+          clearInterval(int);
+          setTimeout(fadeOutAndLaunch, 600);
+        }
+      }, 120);
+    }
+
+    function fadeOutAndLaunch() {
+      const fade = document.createElement('div');
+      Object.assign(fade.style, {
+        position: 'fixed', top: '0', left: '0', width: '100%', height: '100%',
+        background: '#000', opacity: '0', pointerEvents: 'none',
+        transition: 'opacity 1.2s ease-out', zIndex: '9999'
+      });
+      document.body.appendChild(fade);
+
+      setTimeout(() => {
+        textUniforms.opacity.value = 1.0;
+        textUniforms.amplitude.value = 2.0;
+      }, 200);
+
+      setTimeout(() => {
+        fade.style.opacity = '1';
+        setTimeout(() => {
+          // 🎯 AQUÍ VA TU ESCENA REAL
+          document.body.innerHTML = `
+            <div style="color:white;text-align:center;margin-top:25vh;font-family:monospace">
+              <h1 style="font-size:3em;color:#00c853">¡CARGA COMPLETA!</h1>
+              <p>Bienvenido, Llallagueño 🇧🇴</p>
+              <p style="font-size:0.9em;opacity:0.7">➡️ En tu proyecto: llamar a initPortal()</p>
+            </div>
+          `;
+        }, 800);
+      }, 1000);
+    }
+
+    const clock = new THREE.Clock();
+    function animate() {
+      requestAnimationFrame(animate);
+      const t = clock.getElapsedTime();
+
+      // Partículas caen
+      const arr = particles.geometry.attributes.position.array;
+      for (let i = 0; i < arr.length; i += 3) {
+        arr[i + 1] -= 4 + Math.sin(t * 0.5 + i) * 0.8;
+        if (arr[i + 1] < -600) arr[i + 1] = 1200;
+      }
+      particles.geometry.attributes.position.needsUpdate = true;
+
+      particleUniforms.time.value = t;
+
+      renderer.render(scene, camera);
+    }
+
+    window.addEventListener('resize', () => {
+      camera.aspect = window.innerWidth / window.innerHeight;
+      camera.updateProjectionMatrix();
+      renderer.setSize(window.innerWidth, window.innerHeight);
+    });
+
+    animate();
+  </script>
+</body>
+</html>

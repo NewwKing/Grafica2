@@ -1,0 +1,733 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <title>ALCALDÍA DE LLALLAGUA | Thriller Dance 🇧🇴</title>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, user-scalable=no, minimum-scale=1.0, maximum-scale=1.0">
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body { 
+            margin: 0; 
+            overflow: hidden; 
+            background: #000; 
+            font-family: 'Courier New', monospace; 
+            color: #00ffaa;
+        }
+        #loading {
+            position: fixed; top: 20px; left: 50%; transform: translateX(-50%);
+            background: rgba(8,28,38,0.92); color: #00ffaa; padding: 10px 20px;
+            border-radius: 10px; z-index: 1000; border: 1px solid #00ff88;
+            font-size: 15px;
+        }
+        #controls {
+            position: fixed; bottom: 20px; left: 50%; transform: translateX(-50%);
+            color: #00ffaa; background: rgba(0,20,15,0.7); padding: 8px 16px;
+            border-radius: 8px; font-size: 14px; text-align: center;
+            border: 1px solid #00ff66;
+        }
+        kbd {
+            background: rgba(0,30,20,0.6); 
+            padding: 2px 6px; 
+            border-radius: 4px; 
+            border: 1px solid #00cc88;
+        }
+        /* ✨ Panel de información */
+        #info-panel {
+            position: absolute;
+            top: 50%;
+            right: 40px;
+            transform: translateY(-50%);
+            width: 420px;
+            background: rgba(0, 10, 34, 0.88);
+            border: 2px solid #00eeff;
+            border-radius: 12px;
+            padding: 24px;
+            color: white;
+            font-family: 'Arial', sans-serif;
+            backdrop-filter: blur(4px);
+            opacity: 0;
+            pointer-events: none;
+            transition: opacity 0.4s ease;
+            box-shadow: 0 0 20px rgba(0, 238, 255, 0.3);
+            z-index: 100;
+        }
+        #info-panel.visible {
+            opacity: 1;
+            pointer-events: auto;
+        }
+        #info-panel h1 {
+            margin: 0 0 16px 0;
+            font-size: 24px;
+            color: #4af;
+            text-shadow: 0 0 10px #0ff;
+        }
+        #info-panel p {
+            margin: 8px 0;
+            font-size: 16px;
+            line-height: 1.5;
+        }
+    </style>
+</head>
+<body>
+    <div id="loading">Cargando Alcaldía... 0/2</div>
+    <div id="controls">
+        🖱️ Clic: vuelo • WASD/QE: mover • Shift: sprint • <b>B</b>: 🧟 Thriller!<br>
+        <b>R</b>: info (cerca) • <b>T</b>: reset cámara • <b>Escape</b>: cerrar panel
+    </div>
+
+    <!-- ✨ Panel de información -->
+    <div id="info-panel">
+        <h1>ALCALDÍA DE LLALLAGUA</h1>
+        <p>📍 <strong>Nombre:</strong> Llallagua</p>
+        <p>👫 <strong>Gentilicio:</strong> Llallagueño, Llallagueña</p>
+        <p>📅 <strong>Creación:</strong> 22 de diciembre de 1957</p>
+        <p>🎨 <strong>Colores oficiales:</strong> Verde y Blanco</p>
+        <p>🎉 <strong>Festividad:</strong> Virgen de la Asunción<br>
+           Del 13 al 16 de agosto – Organizada por <em>Asconfolk</em></p>
+        <p>💡 <em>«Al Santo, en su día»</em></p>
+        <p>🌐 www.llallagua.gob.bo</p>
+    </div>
+
+    <script type="importmap">
+        { "imports": { "three": "../build/three.module.js", "three/addons/": "./jsm/" } }
+    </script>
+
+    <script type="module">
+import * as THREE from 'three';
+import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
+import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
+import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
+
+// 🌌 Escena
+const scene = new THREE.Scene();
+scene.background = new THREE.Color(0x000022);
+scene.fog = new THREE.FogExp2(0x000022, 0.05);
+
+const camera = new THREE.PerspectiveCamera(70, window.innerWidth / window.innerHeight, 0.1, 1000);
+camera.position.set(0, 1.6, 5);
+
+const renderer = new THREE.WebGLRenderer({ 
+    antialias: true, 
+    logarithmicDepthBuffer: true 
+});
+renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+renderer.setSize(window.innerWidth, window.innerHeight);
+renderer.shadowMap.enabled = true;
+renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+document.body.appendChild(renderer.domElement);
+
+// 🌟 Bloom espacial
+const composer = new EffectComposer(renderer);
+composer.addPass(new RenderPass(scene, camera));
+const bloomPass = new UnrealBloomPass(
+    new THREE.Vector2(window.innerWidth, window.innerHeight),
+    0.8, 0.3, 0.5
+);
+bloomPass.threshold = 0.7;
+bloomPass.strength = 0.9;
+composer.addPass(bloomPass);
+
+// 💡 Luces
+const ambientLight = new THREE.AmbientLight(0xffffff, 0.3);
+scene.add(ambientLight);
+
+const mainLight = new THREE.DirectionalLight(0xffffff, 1.2);
+mainLight.position.set(5, 10, 5);
+mainLight.castShadow = true;
+scene.add(mainLight);
+
+const rimLight = new THREE.PointLight(0x00ffff, 1.0, 12);
+rimLight.position.set(0, 2, 0);
+scene.add(rimLight);
+
+// ======================
+// Nebulosa, estrellas, plataforma, etc.
+// ======================
+function createNebulaCanvas(w, h) {
+    const canvas = document.createElement('canvas');
+    const ctx = canvas.getContext('2d');
+    canvas.width = w; canvas.height = h;
+    const gradient = ctx.createRadialGradient(w/2, h/2, 0, w/2, h/2, w/2);
+    gradient.addColorStop(0, 'rgba(40,80,200,0.3)');
+    gradient.addColorStop(0.7, 'rgba(20,40,120,0.1)');
+    gradient.addColorStop(1, 'transparent');
+    ctx.fillStyle = gradient;
+    ctx.fillRect(0, 0, w, h);
+    return canvas;
+}
+
+const nebula = new THREE.Mesh(
+    new THREE.PlaneGeometry(100, 100),
+    new THREE.MeshBasicMaterial({
+        map: new THREE.CanvasTexture(createNebulaCanvas(512,512)),
+        transparent: true,
+        opacity: 0.4,
+        depthWrite: false,
+        side: THREE.DoubleSide
+    })
+);
+nebula.position.z = -30;
+scene.add(nebula);
+
+const starGeo = new THREE.BufferGeometry();
+const starCount = 10000;
+const starPos = new Float32Array(starCount * 3);
+for (let i = 0; i < starCount * 3; i++) starPos[i] = (Math.random() - 0.5) * 2000;
+starGeo.setAttribute('position', new THREE.BufferAttribute(starPos, 3));
+const stars = new THREE.Points(starGeo, new THREE.PointsMaterial({ color: 0xffffff, size: 1.2 }));
+scene.add(stars);
+
+const platform = new THREE.Mesh(
+    new THREE.CylinderGeometry(6, 6, 0.2, 64),
+    new THREE.MeshStandardMaterial({
+        color: 0x1a3a5f,
+        roughness: 0.3,
+        metalness: 0.7,
+        emissive: 0x002244,
+        emissiveIntensity: 0.1
+    })
+);
+platform.position.y = 0.1;
+platform.receiveShadow = true;
+scene.add(platform);
+
+const distortionMat = new THREE.ShaderMaterial({
+    vertexShader: `
+        varying vec2 vUv;
+        void main() {
+            vUv = uv;
+            gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+        }
+    `,
+    fragmentShader: `
+        uniform float time;
+        varying vec2 vUv;
+        void main() {
+            vec2 uv = vUv - 0.5;
+            float dist = length(uv) * 4.0;
+            float swirl = sin(dist * 12.0 - time * 1.8) * 0.04;
+            vec2 offset = vec2(cos(atan(uv.y, uv.x) + swirl), sin(atan(uv.y, uv.x) + swirl)) * dist;
+            vec3 color = vec3(0.2, 0.4, 0.8) + sin(time + dist * 18.0) * 0.15;
+            gl_FragColor = vec4(color, 0.12);
+        }
+    `,
+    uniforms: { time: { value: 0 } },
+    transparent: true,
+    depthWrite: false,
+    blending: THREE.AdditiveBlending
+});
+
+const distortion = new THREE.Mesh(new THREE.PlaneGeometry(8, 8), distortionMat);
+distortion.rotation.x = -Math.PI / 2;
+distortion.position.y = 0.11;
+scene.add(distortion);
+
+const particleCount = 300;
+const particleGeo = new THREE.BufferGeometry();
+const positions = new Float32Array(particleCount * 3);
+const colors = new Float32Array(particleCount * 3);
+for (let i = 0; i < particleCount; i++) {
+    const radius = 3 + Math.random() * 2;
+    const angle = Math.random() * Math.PI * 2;
+    const y = (Math.random() - 0.5) * 1.5;
+    positions[i*3] = Math.cos(angle) * radius;
+    positions[i*3+1] = y;
+    positions[i*3+2] = Math.sin(angle) * radius;
+    const c = i % 3 === 0 ? [0.4,0.8,1] : (i%3===1 ? [1,0.4,1] : [1,1,0.4]);
+    colors.set(c, i*3);
+}
+particleGeo.setAttribute('position', new THREE.BufferAttribute(positions, 3));
+particleGeo.setAttribute('color', new THREE.BufferAttribute(colors, 3));
+const particleSystem = new THREE.Points(particleGeo, new THREE.PointsMaterial({
+    size: 0.08, vertexColors: true, transparent: true, opacity: 0.8,
+    blending: THREE.AdditiveBlending, sizeAttenuation: true
+}));
+scene.add(particleSystem);
+
+// ✅ Título corregido
+const canvasTitle = document.createElement('canvas');
+canvasTitle.width = 512; canvasTitle.height = 128;
+const ctxTitle = canvasTitle.getContext('2d');
+ctxTitle.font = 'Bold 64px Arial';
+ctxTitle.textAlign = 'center';
+ctxTitle.fillStyle = 'white';
+ctxTitle.shadowColor = '#66aaff';
+ctxTitle.shadowBlur = 20;
+ctxTitle.fillText('LLALLAGUA', 256, 80);
+
+const title = new THREE.Sprite(
+    new THREE.SpriteMaterial({
+        map: new THREE.CanvasTexture(canvasTitle),
+        transparent: true,
+        depthWrite: false
+    })
+);
+title.scale.set(5, 1.2, 1);
+title.position.set(0, 4, 0);
+scene.add(title);
+
+// ======================
+// 💃 Soap2 — ¡ROTO A LA IZQUIERDA!
+// ======================
+let soap2Model = null;
+let mixer = null;
+let currentAction = null;
+let isDancing = false;
+
+// ✨ Aura sutil
+const aura = new THREE.Mesh(
+    new THREE.RingGeometry(0.35, 0.45, 32),
+    new THREE.MeshBasicMaterial({
+        color: 0x00ffff,
+        transparent: true,
+        opacity: 0.08,
+        side: THREE.DoubleSide,
+        blending: THREE.AdditiveBlending
+    })
+);
+aura.rotation.x = -Math.PI / 2;
+aura.visible = false;
+scene.add(aura);
+
+// 🎵 Audio
+let thrillerMusic = new Audio('musicabaile.mp3');
+thrillerMusic.volume = 0.7;
+
+// 🔌 Cargar modelos
+const loader = new GLTFLoader().setPath('./models/gltf/');
+let loadedCount = 0;
+
+function onLoaded() {
+    loadedCount++;
+    document.getElementById('loading').textContent = `Cargando Alcaldía... ${loadedCount}/2`;
+    if (loadedCount >= 2) {
+        setTimeout(() => {
+            document.getElementById('loading').style.display = 'none';
+            showWelcome();
+        }, 400);
+    }
+}
+
+// 🚀 CARGAR SOAP2 — ¡ROTO A LA IZQUIERDA!
+loader.load('baileSoap6.glb', gltf => {
+    const obj = gltf.scene;
+    
+    obj.position.set(2.5, 1.27, 0);
+    obj.scale.set(0.12, 0.12, 0.12);
+    
+    // ✅ ¡ROTACIÓN: -1.5 rad (86° a la izquierda)!
+    obj.rotation.y = -1.5;
+    
+    obj.castShadow = true;
+    obj.receiveShadow = true;
+    scene.add(obj);
+    soap2Model = obj;
+
+    mixer = new THREE.AnimationMixer(obj);
+    const actions = {};
+    const clips = gltf.animations.filter(c => 
+        ['1','2','3','4','5','idle'].includes(c.name)
+    );
+
+    clips.forEach(c => {
+        actions[c.name] = mixer.clipAction(c);
+        if (c.name === 'idle') {
+            actions[c.name].loop = THREE.LoopRepeat;
+        } else {
+            actions[c.name].loop = THREE.LoopOnce;
+            actions[c.name].clampWhenFinished = true;
+        }
+    });
+
+    if (!actions.idle) {
+        actions.idle = mixer.clipAction(new THREE.AnimationClip('idle', 0.1, []));
+        actions.idle.loop = THREE.LoopRepeat;
+    }
+
+    obj.userData = { mixer, actions };
+    onLoaded();
+}, undefined, () => {
+    console.error('❌ baileSoap6.glb no encontrado');
+    const fallback = new THREE.Mesh(new THREE.BoxGeometry(0.65, 1.3, 0.65));
+    fallback.position.set(0, 0.8, 0);
+    fallback.rotation.y = -1.5;
+    scene.add(fallback);
+    soap2Model = fallback;
+    mixer = { update: () => {} };
+    soap2Model.userData = { 
+        mixer, 
+        actions: { 
+            idle: { play: () => {}, stop: () => {} },
+            '1': { play: () => {}, stop: () => {} }
+        } 
+    };
+    onLoaded();
+});
+
+// Cargar Alcaldía
+let alcaldiaModel = null;
+loader.load('alcaldia2.glb', (gltf) => {
+    const alcaldia = gltf.scene;
+    alcaldia.scale.set(0.01, 0.01, 0.01);
+    alcaldia.position.set(0, 1.5, 0);
+    alcaldia.castShadow = true;
+    alcaldia.receiveShadow = true;
+    alcaldia.name = 'alcaldia';
+    alcaldia.traverse(child => {
+        if (child.isMesh) child.userData.interactive = true;
+    });
+    scene.add(alcaldia);
+    alcaldiaModel = alcaldia;
+    onLoaded();
+});
+
+// 🖼 Cuadro Llallagua
+const canvas = document.createElement('canvas');
+canvas.width = 512; canvas.height = 256;
+const ctx = canvas.getContext('2d');
+ctx.fillStyle = '#00cc66'; ctx.fillRect(0, 0, 512, 128);
+ctx.fillStyle = '#ffffff'; ctx.fillRect(0, 128, 512, 128);
+ctx.font = 'bold 40px Arial';
+ctx.fillStyle = '#006633';
+ctx.fillText('LLALLAGUA', 140, 90);
+ctx.font = '24px Arial';
+ctx.fillText('22/12/1957', 180, 210);
+const cuadro = new THREE.Mesh(
+    new THREE.PlaneGeometry(1.6, 0.8),
+    new THREE.MeshStandardMaterial({ 
+        map: new THREE.CanvasTexture(canvas), 
+        emissive: 0x00ff66, 
+        emissiveIntensity: 0.1
+    })
+);
+cuadro.position.set(0, 3, 5);
+cuadro.rotation.y = Math.PI;
+scene.add(cuadro);
+
+// ======================
+// 🦅 CÁMARA: VUELO HUMANO
+// ======================
+let targetPos = new THREE.Vector3(0, 1.6, 5);
+let cameraYaw = 0;
+let cameraPitch = 0;
+let cameraRoll = 0;
+let isPointerLocked = false;
+const keyStates = {};
+let isAccelerating = false;
+let rJustPressed = false;
+
+document.addEventListener('click', () => {
+    if (!isPointerLocked) {
+        renderer.domElement.requestPointerLock = renderer.domElement.requestPointerLock || renderer.domElement.mozRequestPointerLock;
+        renderer.domElement.requestPointerLock();
+    }
+});
+
+document.addEventListener('pointerlockchange', () => {
+    isPointerLocked = document.pointerLockElement === renderer.domElement;
+});
+
+let mouseMoveX = 0, mouseMoveY = 0;
+document.addEventListener('mousemove', e => {
+    if (isPointerLocked) {
+        mouseMoveX += e.movementX;
+        mouseMoveY += e.movementY;
+    }
+});
+
+document.addEventListener('keydown', e => {
+    keyStates[e.code] = true;
+    
+    if (e.code === 'KeyB') {
+        e.preventDefault();
+        toggleDance();
+    }
+    if (e.code === 'KeyR') {
+        e.preventDefault();
+        if (!rJustPressed) {
+            toggleInfoPanel(); // ✅ ¡AHORA 'R' ABRE/CERRA EL PANEL!
+            rJustPressed = true;
+            setTimeout(() => rJustPressed = false, 200);
+        }
+    }
+    if (e.code === 'KeyT') {
+        e.preventDefault();
+        resetCamera(); // ✅ 'T' para resetear cámara
+    }
+    if (e.code === 'ShiftLeft' || e.code === 'ShiftRight') {
+        isAccelerating = true;
+    }
+    if (e.key === 'Escape' && panelVisible) {
+        hideInfoPanel();
+    }
+});
+
+document.addEventListener('keyup', e => {
+    keyStates[e.code] = false;
+    if (e.code === 'ShiftLeft' || e.code === 'ShiftRight') {
+        isAccelerating = false;
+    }
+});
+
+renderer.domElement.addEventListener('wheel', e => {
+    e.preventDefault();
+    const zoomSpeed = 0.8;
+    const zoom = e.deltaY > 0 ? zoomSpeed : -zoomSpeed;
+    const direction = new THREE.Vector3();
+    direction.subVectors(camera.position, new THREE.Vector3(0, 1.6, 0)).normalize();
+    targetPos.add(direction.multiplyScalar(zoom * 0.1));
+});
+
+function resetCamera() {
+    targetPos.set(0, 1.6, 5);
+    cameraYaw = 0;
+    cameraPitch = 0;
+    cameraRoll = 0;
+}
+
+function updateFlightCamera(delta) {
+    if (isPointerLocked) {
+        cameraYaw -= mouseMoveX * 0.002;
+        cameraPitch = THREE.MathUtils.clamp(cameraPitch - mouseMoveY * 0.002, -Math.PI/2 + 0.01, Math.PI/2 - 0.01);
+    }
+
+    const dir = new THREE.Vector3();
+    dir.setFromSphericalCoords(1, cameraPitch, cameraYaw);
+    const dirHoriz = new THREE.Vector3(dir.x, 0, dir.z).normalize();
+
+    const speed = isAccelerating ? 10.0 : 4.0;
+    const moveDelta = speed * delta;
+
+    const forward = dirHoriz;
+    const right = new THREE.Vector3().crossVectors(dir, new THREE.Vector3(0, 1, 0)).normalize();
+    const up = new THREE.Vector3(0, 1, 0);
+
+    const vel = new THREE.Vector3();
+    if (keyStates['KeyW']) vel.add(forward);
+    if (keyStates['KeyS']) vel.sub(forward);
+    if (keyStates['KeyA']) vel.sub(right);
+    if (keyStates['KeyD']) vel.add(right);
+    if (keyStates['KeyQ']) vel.sub(up);
+    if (keyStates['KeyE'] && !rJustPressed) vel.add(up); // E libre (solo para volar)
+
+    if (vel.length() > 0) {
+        vel.normalize().multiplyScalar(moveDelta);
+        targetPos.add(vel);
+
+        if (Math.abs(mouseMoveX) > 8) {
+            cameraRoll = THREE.MathUtils.damp(cameraRoll, mouseMoveX > 0 ? -0.08 : 0.08, 3, delta);
+        } else {
+            cameraRoll = THREE.MathUtils.damp(cameraRoll, 0, 8, delta);
+        }
+    }
+
+    camera.position.lerp(targetPos, 0.12);
+    camera.quaternion.setFromEuler(new THREE.Euler(cameraPitch, cameraYaw, cameraRoll, 'YXZ'));
+
+    if (soap2Model && isDancing) {
+        aura.visible = true;
+        aura.position.copy(soap2Model.position).y += 0.03;
+    } else {
+        aura.visible = false;
+    }
+
+    mouseMoveX = 0;
+    mouseMoveY = 0;
+}
+
+// ======================
+// ✨ PANEL CON TECLA 'R'
+// ======================
+let panelVisible = false;
+let isTransitioning = false;
+let infoPanelDiv = null;
+
+window.addEventListener('DOMContentLoaded', () => {
+    infoPanelDiv = document.getElementById('info-panel');
+});
+
+// ✅ NUEVO: toggle con 'R' y proximidad
+function toggleInfoPanel() {
+    if (isTransitioning || !alcaldiaModel) return;
+
+    const dist = camera.position.distanceTo(alcaldiaModel.position);
+    const maxDist = 3.0;
+
+    if (dist <= maxDist) {
+        if (panelVisible) {
+            hideInfoPanel();
+        } else {
+            showInfoPanel();
+        }
+    } else {
+        console.log(`[INFO] Acércate más (${dist.toFixed(1)}/${maxDist})`);
+    }
+}
+
+function showInfoPanel() {
+    if (!infoPanelDiv || isTransitioning) return;
+    panelVisible = true;
+    infoPanelDiv.classList.add('visible');
+    isTransitioning = true;
+
+    let frame = 0;
+    const totalFrames = 40;
+    function animateIn() {
+        frame++;
+        const p = Math.min(frame / totalFrames, 1);
+        camera.position.lerp(new THREE.Vector3(3, 1.8, 2), p);
+        camera.lookAt(0, 1.5, 0);
+        if (frame < totalFrames) {
+            requestAnimationFrame(animateIn);
+        } else {
+            isTransitioning = false;
+        }
+    }
+    animateIn();
+}
+
+function hideInfoPanel() {
+    if (!infoPanelDiv || isTransitioning) return;
+    panelVisible = false;
+    infoPanelDiv.classList.remove('visible');
+    isTransitioning = true;
+
+    let frame = 0;
+    const totalFrames = 40;
+    function animateOut() {
+        frame++;
+        const p = 1 - Math.min(frame / totalFrames, 1);
+        camera.position.lerp(new THREE.Vector3(3, 1.8, 2), p);
+        camera.position.lerp(new THREE.Vector3(0, 2, 8), 1 - p);
+        camera.lookAt(0, 1.5, 0);
+        if (frame < totalFrames) {
+            requestAnimationFrame(animateOut);
+        } else {
+            isTransitioning = false;
+        }
+    }
+    animateOut();
+}
+
+// ✅ ✅ ✅ TRANSICIÓN PERFECTA de baile
+let currentStep = 0;
+const danceSequence = ['1', '2', '3', '4', '5'];
+
+function playNextGesture() {
+    if (!isDancing || !soap2Model?.userData?.actions) return;
+    
+    const actions = soap2Model.userData.actions;
+    const name = danceSequence[currentStep];
+    const action = actions[name];
+    
+    if (!action) {
+        currentStep = 0;
+        return;
+    }
+
+    if (currentAction) {
+        currentAction.stop();
+    }
+
+    action.reset().play();
+    currentAction = action;
+
+    const duration = action.getClip().duration;
+    setTimeout(() => {
+        currentStep = (currentStep + 1) % danceSequence.length;
+        if (isDancing) playNextGesture();
+    }, Math.max(200, duration * 1000 - 100));
+}
+
+function toggleDance() {
+    isDancing = !isDancing;
+
+    if (isDancing) {
+        thrillerMusic.currentTime = 0;
+        thrillerMusic.play().catch(() => {});
+
+        scene.fog = new THREE.Fog(0x1a0011, 10, 25);
+        mainLight.color.set(0xffffff);
+        rimLight.color.set(0xff3333);
+        rimLight.intensity = 1.5;
+
+        currentStep = 0;
+        playNextGesture();
+    } else {
+        thrillerMusic.pause();
+
+        scene.fog = new THREE.FogExp2(0x000022, 0.05);
+        mainLight.color.set(0xffffff);
+        rimLight.color.set(0x00ffff);
+        rimLight.intensity = 1.0;
+
+        if (currentAction) currentAction.stop();
+        if (soap2Model?.userData.actions.idle) {
+            soap2Model.userData.actions.idle.reset().fadeIn(0.3).play();
+            currentAction = soap2Model.userData.actions.idle;
+        }
+    }
+}
+
+// 🔄 Loop principal
+const clock = new THREE.Clock();
+function animate() {
+    const delta = Math.min(clock.getDelta(), 0.1);
+    const t = clock.getElapsedTime();
+
+    if (mixer) mixer.update(delta);
+    updateFlightCamera(delta);
+
+    stars.rotation.y = t * 0.05;
+    title.position.y = 4 + Math.sin(t * 1.2) * 0.3;
+    distortion.material.uniforms.time.value = t;
+
+    const pos = particleSystem.geometry.attributes.position.array;
+    for (let i = 0; i < pos.length; i += 3) {
+        const x = pos[i], z = pos[i + 2];
+        const angle = Math.atan2(z, x) + 0.002;
+        const r = Math.sqrt(x*x + z*z);
+        pos[i] = Math.cos(angle) * r;
+        pos[i + 2] = Math.sin(angle) * r;
+    }
+    particleSystem.geometry.attributes.position.needsUpdate = true;
+
+    composer.render();
+    requestAnimationFrame(animate);
+}
+animate();
+
+// 🔁 Resize
+window.addEventListener('resize', () => {
+    camera.aspect = window.innerWidth / window.innerHeight;
+    camera.updateProjectionMatrix();
+    renderer.setSize(window.innerWidth, window.innerHeight);
+    composer.setSize(window.innerWidth, window.innerHeight);
+});
+
+// 🎉 Bienvenida
+function showWelcome() {
+    const msg = document.createElement('div');
+    msg.innerHTML = `
+        <div style="position:fixed;top:45%;left:50%;transform:translate(-50%,-50%);
+            background:rgba(20,5,10,0.9);color:#ff5577;padding:20px 30px;border-radius:12px;
+            font-size:17px;text-align:center;border:1px solid #ff4466;z-index:2000;
+            font-family:'Courier New',monospace;">
+            <div style="font-size:28px;margin-bottom:10px;">Bienvenidos</div>
+            <div>
+                <b>WASD/QE</b>: volar • <b>Shift</b>: sprint • <b>B</b>: bailar<br>
+                <b>R</b>: info (cerca) • <b>T</b>: reset cámara
+            </div>
+            <div style="font-size:14px;margin-top:10px;color:#aaccbb;">
+                🇧🇴 Llallagueño • Verde y Blanco • 22/12/1957 💚🤍
+            </div>
+        </div>
+    `;
+    document.body.appendChild(msg);
+    setTimeout(() => msg.style.opacity = '0', 4000);
+    setTimeout(() => document.body.removeChild(msg), 4500);
+}
+</script>
+</body>
+</html>

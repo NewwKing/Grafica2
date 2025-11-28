@@ -1,0 +1,1618 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <title>GRAFICA XD</title>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, user-scalable=no, minimum-scale=1.0, maximum-scale=1.0">
+    <link type="text/css" rel="stylesheet" href="main.css">
+    <style>
+        @keyframes scanDown {
+            0% { top: -10px; }
+            10% { top: 10%; }
+            90% { top: 90%; }
+            100% { top: calc(100% + 10px); }
+        }
+        @keyframes glitchIn {
+            0%, 100% { transform: translateX(0); filter: hue-rotate(0deg); }
+            20% { transform: translateX(-3px); filter: hue-rotate(8deg); }
+            40% { transform: translateX(3px); filter: hue-rotate(-8deg); }
+            60% { transform: translateX(-2px); filter: hue-rotate(5deg); }
+            80% { transform: translateX(2px); filter: hue-rotate(-5deg); }
+        }
+        @keyframes slideInRight {
+            from { transform: translateX(400px); opacity: 0; }
+            to { transform: translateX(0); opacity: 1; }
+        }
+        @keyframes slideOutRight {
+            from { transform: translateX(0); opacity: 1; }
+            to { transform: translateX(400px); opacity: 0; }
+        }
+        @keyframes glitchPhoto {
+            0%, 100% { transform: translate(0, 0); filter: hue-rotate(0deg); }
+            25% { transform: translate(-2px, 1px); filter: hue-rotate(5deg); }
+            50% { transform: translate(2px, -1px); filter: hue-rotate(-5deg); }
+            75% { transform: translate(-1px, 2px); filter: hue-rotate(3deg); }
+        }
+        #minerCursor {
+            position: fixed;
+            width: 40px;
+            height: 40px;
+            pointer-events: none;
+            z-index: 9999;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            font-size: 24px;
+            text-shadow: 0 0 8px #00ffaa, 0 0 16px #ffff00;
+            user-select: none;
+            animation: pulsePick 2s infinite ease-in-out;
+        }
+        @keyframes pulsePick {
+            0%, 100% { text-shadow: 0 0 8px #00ffaa, 0 0 16px #ffff00; }
+            50% { text-shadow: 0 0 12px #00ffaa, 0 0 24px #ffffaa, 0 0 32px #00ff66; }
+        }
+        #loading {
+            position: fixed;
+            top: 20px;
+            left: 50%;
+            transform: translateX(-50%);
+            background: rgba(8, 28, 38, 0.9);
+            color: #00ffaa;
+            padding: 10px 20px;
+            border-radius: 10px;
+            font-family: 'Courier New', monospace;
+            font-size: 16px;
+            z-index: 10000;
+            pointer-events: none;
+            border: 1px solid #00ff88;
+            box-shadow: 0 0 10px rgba(0, 255, 136, 0.3);
+            opacity: 1;
+            transition: opacity 0.4s;
+        }
+        /* 🖼️ Carrusel GAMLL */
+        .carousel-container {
+            width: 100%;
+            height: 200px;
+            position: relative;
+            overflow: hidden;
+            border-radius: 10px;
+            margin: 12px 0;
+            box-shadow: inset 0 0 12px rgba(0,255,136,0.4), 0 0 15px rgba(0,200,100,0.2);
+        }
+        .carousel-track {
+            display: flex;
+            width: 300%;
+            height: 100%;
+            transition: transform 0.5s cubic-bezier(0.65, 0, 0.35, 1);
+        }
+        .carousel-slide {
+            width: 33.333%;
+            height: 100%;
+            flex-shrink: 0;
+        }
+        .carousel-slide img {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+            display: block;
+        }
+        .carousel-nav {
+            position: absolute;
+            bottom: 12px;
+            left: 50%;
+            transform: translateX(-50%);
+            display: flex;
+            gap: 8px;
+        }
+        .carousel-dot {
+            width: 10px;
+            height: 10px;
+            border-radius: 50%;
+            background: rgba(0, 255, 170, 0.3);
+            cursor: pointer;
+            transition: background 0.3s;
+        }
+        .carousel-dot.active {
+            background: #00ffaa;
+            box-shadow: 0 0 8px #00ffaa;
+        }
+        /* 🖼️ Foto única (Sobre mí) */
+        .single-photo {
+            width: 100%;
+            height: 200px;
+            margin: 12px 0;
+            border-radius: 10px;
+            overflow: hidden;
+            box-shadow: inset 0 0 12px rgba(255,255,102,0.4), 0 0 15px rgba(200,200,50,0.2);
+            position: relative;
+        }
+        .single-photo img {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+            transition: filter 0.2s;
+        }
+        .single-photo::before {
+            content: '';
+            position: absolute;
+            top: 0; left: 0; right: 0; bottom: 0;
+            background: 
+                repeating-linear-gradient(
+                    to bottom,
+                    transparent,
+                    transparent 1px,
+                    rgba(0,255,136,0.1) 1px,
+                    rgba(0,255,136,0.1) 2px
+                );
+            pointer-events: none;
+        }
+        .single-photo:hover img {
+            filter: brightness(1.1) contrast(1.1);
+        }
+        /* 🔗 Redes sociales */
+        .social-links {
+            display: flex;
+            gap: 12px;
+            margin-top: 16px;
+            flex-wrap: wrap;
+        }
+        .social-link {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            padding: 6px 12px;
+            border-radius: 8px;
+            background: rgba(0, 40, 30, 0.3);
+            color: #e0f8f0;
+            text-decoration: none;
+            font-size: 0.9em;
+            transition: all 0.3s;
+            border: 1px solid rgba(0,255,170,0.2);
+        }
+        .social-link:hover {
+            background: rgba(0, 80, 60, 0.5);
+            border-color: #00ffaa;
+            transform: translateY(-2px);
+            box-shadow: 0 4px 12px rgba(0,255,170,0.3);
+        }
+        .social-icon {
+            width: 16px;
+            height: 16px;
+            fill: currentColor;
+        }
+        /* 🎵 Botón de audio */
+        #audio-toggle {
+            margin-left: auto;
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            color: #e0f8f0;
+            font-size: 1.1em;
+            cursor: pointer;
+            padding: 4px 10px;
+            border-radius: 6px;
+            transition: background 0.3s;
+        }
+        #audio-toggle:hover {
+            background: rgba(0,40,30,0.4);
+        }
+    </style>
+</head>
+<body>
+    <a href="carga1.html" 
+	   style="position: fixed; top: 20px; right: 20px; z-index: 1000; display: flex; align-items: center; gap: 8px; padding: 10px 18px; background: #00c853; color: white; text-decoration: none; border-radius: 50px; font-weight: 600; box-shadow: 0 4px 12px rgba(0,200,83,0.4);">
+		<span style="width:24px;height:24px;background:white;color:#00c853;border-radius:50%;display:flex;align-items:center;justify-content:center;font-weight:bold;">🤖</span>
+		<span>Asistente IA</span>
+	</a>
+    <div id="container"></div>
+    <div id="minerCursor">⛏️</div>
+    <div id="dust-container" style="position:fixed;top:0;left:0;width:100%;height:100%;pointer-events:none;z-index:9998;"></div>
+    <!-- 🎵 Audio de fondo -->
+    <audio id="bg-music" loop>
+        <source src="fondomusic.mp3" type="audio/mpeg">
+        Tu navegador no soporta audio.
+    </audio>
+    <!-- 🪄 Panel de Información -->
+    <div id="infoPanel" style="
+        position: fixed;
+        top: 50%;
+        right: 40px;
+        transform: translateY(-50%);
+        width: 340px;
+        background: rgba(8, 28, 38, 0.94);
+        color: white;
+        padding: 24px;
+        border-radius: 16px;
+        font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+        box-shadow: 0 0 30px rgba(0, 255, 102, 0.7);
+        backdrop-filter: blur(12px);
+        border: 2px solid #00ff88;
+        opacity: 0;
+        pointer-events: none;
+        z-index: 1000;
+        line-height: 1.6;
+        max-height: 70vh;
+        overflow: hidden;
+        text-align: left;
+        transition: opacity 0.4s;
+    ">
+        <div style="
+            position: absolute;
+            inset: 0;
+            background: 
+                linear-gradient(rgba(0,255,136,0.04) 1px, transparent 1px),
+                linear-gradient(90deg, rgba(0,255,136,0.04) 1px, transparent 1px);
+            background-size: 20px 20px;
+            pointer-events: none;
+            z-index: -1;
+        "></div>
+        <div id="scanLine" style="
+            position: absolute;
+            left: 0;
+            width: 100%;
+            height: 2px;
+            background: rgba(0, 255, 180, 0.9);
+            box-shadow: 0 0 10px 2px rgba(0, 255, 180, 0.7);
+            z-index: 1;
+            top: -10px;
+            animation: scanDown 2.8s infinite ease-in-out;
+        "></div>
+        <h3 id="infoTitle" style="
+            margin: 0 0 16px 0;
+            color: #00ffb7;
+            text-shadow: 0 0 12px rgba(0, 255, 183, 0.8);
+            font-size: 1.4em;
+            font-weight: 600;
+        "></h3>
+        <div id="infoContent" style="
+            margin: 0;
+            font-size: 1.05em;
+            color: #e0f8f0;
+            overflow-y: auto;
+            max-height: 400px;
+        "></div>
+    </div>
+    <div id="loading">Cargando... 0/5</div>
+    <script type="importmap">
+        {
+            "imports": {
+                "three": "../build/three.module.js",
+                "three/addons/": "./jsm/"
+            }
+        }
+    </script>
+    <script type="module">
+        import * as THREE from 'three';
+        import Stats from 'three/addons/libs/stats.module.js';
+        import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+        import { Octree } from 'three/addons/math/Octree.js';
+        import { OctreeHelper } from 'three/addons/helpers/OctreeHelper.js';
+        import { Capsule } from 'three/addons/math/Capsule.js';
+        import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
+        import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
+        import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
+
+        const GRAVITY = 30;
+        const NUM_SPHERES = 100;
+        const SPHERE_RADIUS = 0.2;
+        const STEPS_PER_FRAME = 5;
+        const clock = new THREE.Clock();
+        const keyStates = {};
+        const spheres = [];
+        let sphereIdx = 0;
+        let mouseTime = 0;
+        let playerOnFloor = false;
+        const playerCollider = new Capsule(new THREE.Vector3(0, 0.35, 0), new THREE.Vector3(0, 1, 0), 0.35);
+        const playerVelocity = new THREE.Vector3();
+        let alcaldiaModel = null;
+        let textSprite = null;
+        let portal = null;
+        let isNearAlcaldia = false;
+        let isActivating = false;
+        let isInteracting = false;
+        let isInfoPanelOpen = false;
+        let currentInfoObject = null;
+
+        // ✅ SIN BAILE — soap2Model sin mixer ni acciones
+        let soap2Model = null;
+
+        const interactiveObjects = [];
+        let nearbyObject = null;
+        let dataLine = null;
+        let carouselIndex = 0;
+
+        const scene = new THREE.Scene();
+        scene.background = new THREE.Color(0x000000);
+        scene.fog = new THREE.Fog(0x111111, 0, 50);
+
+        const camera = new THREE.PerspectiveCamera(70, window.innerWidth / window.innerHeight, 0.1, 1000);
+        camera.rotation.order = 'YXZ';
+
+        const fillLight1 = new THREE.HemisphereLight(0x8dc1de, 0x00668d, 1.5);
+        fillLight1.position.set(2, 1, 1);
+        scene.add(fillLight1);
+
+        const directionalLight = new THREE.DirectionalLight(0xffffff, 2.5);
+        directionalLight.position.set(-5, 25, -1);
+        directionalLight.castShadow = true;
+        directionalLight.shadow.mapSize.set(1024, 1024);
+        scene.add(directionalLight);
+
+        const container = document.getElementById('container');
+        const renderer = new THREE.WebGLRenderer({ antialias: true, stencil: false });
+        renderer.setPixelRatio(window.devicePixelRatio);
+        renderer.setSize(window.innerWidth, window.innerHeight);
+        renderer.shadowMap.enabled = true;
+        renderer.shadowMap.type = THREE.VSMShadowMap;
+        renderer.toneMapping = THREE.ACESFilmicToneMapping;
+        container.appendChild(renderer.domElement);
+
+        const composer = new EffectComposer(renderer);
+        const renderPass = new RenderPass(scene, camera);
+        composer.addPass(renderPass);
+
+        const bloomPass = new UnrealBloomPass(
+            new THREE.Vector2(window.innerWidth, window.innerHeight),
+            1.2,
+            0.4,
+            0.85
+        );
+        composer.addPass(bloomPass);
+
+        const stats = new Stats();
+        stats.domElement.style.position = 'absolute';
+        stats.domElement.style.top = '0px';
+
+        // 🎵 Configurar música
+        const audio = document.getElementById('bg-music');
+        let isMuted = false;
+
+        function tryPlayAudio() {
+            if (audio.paused) {
+                audio.play().catch(e => console.warn("Audio blocked:", e));
+            }
+        }
+
+        document.body.addEventListener('click', tryPlayAudio, { once: true });
+        document.body.addEventListener('keydown', tryPlayAudio, { once: true });
+
+        // 🎵 Botón mute/unmute
+        function setupAudioToggle() {
+            const nav = document.getElementById('nav-oval');
+            if (nav && !document.getElementById('audio-toggle')) {
+                const toggle = document.createElement('div');
+                toggle.id = 'audio-toggle';
+                toggle.innerHTML = `
+                    <svg class="social-icon" viewBox="0 0 24 24"><path d="M3 9v6h4l5 5V4L7 9H3zm13.5 3c0-1.77-1.02-3.29-2.5-4.03v8.05c1.48-.73 2.5-2.25 2.5-4.02zM14 3.23v2.06c2.89.86 5 3.54 5 6.71s-2.11 5.85-5 6.71v2.06c4.01-.91 7-4.49 7-8.77s-2.99-7.86-7-8.77z"/></svg>
+                    <span>Música</span>
+                `;
+                nav.appendChild(toggle);
+
+                toggle.addEventListener('click', () => {
+                    isMuted = !isMuted;
+                    audio.muted = isMuted;
+                    toggle.innerHTML = isMuted ? `
+                        <svg class="social-icon" viewBox="0 0 24 24"><path d="M16.5 12c0-1.77-1.02-3.29-2.5-4.03v2.21l2.45 2.45c.03-.2.05-.41.05-.63zm2.5 0c0 .94-.2 1.82-.54 2.64l1.51 1.51C20.63 14.91 21 13.5 21 12c0-4.28-2.99-7.86-7-8.77v2.06c2.89.86 5 3.54 5 6.71zM4.27 3L3 4.27 7.73 9H3v6h4l5 5v-6.73l4.25 4.25c-.67.52-1.42.93-2.25 1.18v2.06c1.38-.31 2.63-.95 3.69-1.81L19.73 21 21 19.73l-9-9L4.27 3zM12 4L9.91 6.09 12 8.18V4z"/></svg>
+                        <span>Música</span>
+                    ` : `
+                        <svg class="social-icon" viewBox="0 0 24 24"><path d="M3 9v6h4l5 5V4L7 9H3zm13.5 3c0-1.77-1.02-3.29-2.5-4.03v8.05c1.48-.73 2.5-2.25 2.5-4.02zM14 3.23v2.06c2.89.86 5 3.54 5 6.71s-2.11 5.85-5 6.71v2.06c4.01-.91 7-4.49 7-8.77s-2.99-7.86-7-8.77z"/></svg>
+                        <span>Música</span>
+                    `;
+                });
+            }
+        }
+
+        let loadedCount = 0;
+        const totalModels = 5;
+        function onModelLoaded() {
+            loadedCount++;
+            document.getElementById('loading').textContent = `Cargando... ${loadedCount}/${totalModels}`;
+            if (loadedCount >= totalModels) {
+                setTimeout(() => {
+                    document.getElementById('loading').style.opacity = '0';
+                    setTimeout(() => {
+                        const loading = document.getElementById('loading');
+                        if (loading && loading.parentNode) loading.parentNode.removeChild(loading);
+                    }, 400);
+                    setupAudioToggle();
+                }, 500);
+            }
+        }
+
+        // 🪨 Sistema de polvo
+        const dustParticles = [];
+        const maxDust = 30;
+
+        function createDustParticle(x, y) {
+            if (dustParticles.length >= maxDust) return;
+            const size = 2 + Math.random() * 3;
+            const life = 30 + Math.random() * 20;
+            dustParticles.push({
+                x, y,
+                vx: (Math.random() - 0.5) * 2,
+                vy: (Math.random() - 0.7) * 3,
+                size,
+                life,
+                maxLife: life,
+                color: `hsl(${60 + Math.random() * 60}, 100%, ${50 + Math.random() * 30}%)`
+            });
+        }
+
+        function updateDust() {
+            for (let i = dustParticles.length - 1; i >= 0; i--) {
+                const p = dustParticles[i];
+                p.x += p.vx;
+                p.y += p.vy;
+                p.life--;
+                if (p.life <= 0) {
+                    dustParticles.splice(i, 1);
+                }
+            }
+        }
+
+        function renderDust() {
+            const container = document.getElementById('dust-container');
+            if (!container) return;
+            container.innerHTML = '';
+            dustParticles.forEach((p, i) => {
+                const el = document.createElement('div');
+                el.style.cssText = `
+                    position: absolute;
+                    left: ${p.x - p.size/2}px;
+                    top: ${p.y - p.size/2}px;
+                    width: ${p.size}px;
+                    height: ${p.size}px;
+                    background: ${p.color};
+                    border-radius: 50%;
+                    pointer-events: none;
+                    z-index: 9998;
+                    opacity: ${p.life / p.maxLife};
+                `;
+                container.appendChild(el);
+            });
+        }
+
+        function animateDust() {
+            updateDust();
+            renderDust();
+            requestAnimationFrame(animateDust);
+        }
+        animateDust();
+
+        function createEnergyAura(obj) {
+            const auraGroup = new THREE.Group();
+            const geometry = new THREE.SphereGeometry(1.5, 32, 32);
+            const material = new THREE.MeshBasicMaterial({
+                color: 0x00ff66,
+                transparent: true,
+                opacity: 0.25,
+                side: THREE.BackSide,
+                blending: THREE.AdditiveBlending
+            });
+            const aura = new THREE.Mesh(geometry, material);
+            auraGroup.add(aura);
+            obj.add(auraGroup);
+            return auraGroup;
+        }
+
+        function createEnergyWave(position, color = 0x00ff66) {
+            const geometry = new THREE.RingGeometry(0.1, 0.2, 32);
+            const material = new THREE.MeshBasicMaterial({
+                color: color,
+                side: THREE.DoubleSide,
+                transparent: true,
+                opacity: 0.8,
+                blending: THREE.AdditiveBlending
+            });
+            const ring = new THREE.Mesh(geometry, material);
+            ring.position.copy(position);
+            ring.rotation.x = Math.PI / 2;
+            scene.add(ring);
+
+            let scale = 0.1;
+            const animate = () => {
+                scale += 0.12;
+                ring.scale.set(scale, scale, scale);
+                ring.material.opacity -= 0.02;
+                if (ring.material.opacity <= 0) {
+                    scene.remove(ring);
+                } else {
+                    requestAnimationFrame(animate);
+                }
+            };
+            animate();
+        }
+
+        const worldOctree = new Octree();
+
+        document.addEventListener('keydown', e => {
+            keyStates[e.code] = true;
+            if (isInfoPanelOpen && currentInfoObject?.userData?.infoTitle === 'Sub Alcaldias') {
+                if (e.code === 'ArrowLeft') {
+                    e.preventDefault();
+                    carouselIndex = (carouselIndex - 1 + 3) % 3;
+                    updateCarousel();
+                } else if (e.code === 'ArrowRight') {
+                    e.preventDefault();
+                    carouselIndex = (carouselIndex + 1) % 3;
+                    updateCarousel();
+                }
+            }
+        });
+
+        document.addEventListener('keyup', e => keyStates[e.code] = false);
+
+        container.addEventListener('mousedown', () => { document.body.requestPointerLock(); });
+        document.addEventListener('mouseup', () => { if (document.pointerLockElement !== null) throwBall(); });
+        document.body.addEventListener('mousemove', e => {
+            if (document.pointerLockElement === document.body) {
+                camera.rotation.y -= e.movementX / 500;
+                camera.rotation.x -= e.movementY / 500;
+                updateCursor(e);
+            }
+        });
+
+        function updateCursor(e) {
+            const cursor = document.getElementById('minerCursor');
+            if (!cursor) return;
+            const x = e.clientX - 12;
+            const y = e.clientY - 12;
+            cursor.style.left = `${x}px`;
+            cursor.style.top = `${y}px`;
+            if (Math.random() > 0.7) createDustParticle(x + 20, y + 20);
+        }
+
+        window.addEventListener('resize', onWindowResize);
+
+        function hudFlash() {
+            const original = bloomPass.strength;
+            bloomPass.strength = 2.5;
+            setTimeout(() => bloomPass.strength = original, 100);
+        }
+
+        function visualBeep(obj, color = 0x00ff66) {
+            const original = obj.userData.baseEmissiveIntensity;
+            scene.traverse(o => {
+                if (o.isMesh && o.material.emissive) {
+                    o.material.emissive.copy(new THREE.Color(color));
+                    o.material.emissiveIntensity = original * 4;
+                }
+            });
+            setTimeout(() => {
+                scene.traverse(o => {
+                    if (o.isMesh && o.material.emissive) {
+                        o.material.emissiveIntensity = original;
+                        if (obj.userData.emissiveColor) {
+                            o.material.emissive.set(obj.userData.emissiveColor);
+                        }
+                    }
+                });
+            }, 150);
+        }
+
+        function enterHologramMode(obj) {
+            if (obj.userData.isInHologramMode) return;
+            const originalMaterials = [];
+            obj.traverse(child => {
+                if (child.isMesh) {
+                    originalMaterials.push(child.material);
+                    const wire = new THREE.MeshBasicMaterial({
+                        color: 0x00ffaa,
+                        wireframe: true,
+                        transparent: true,
+                        opacity: 0.6
+                    });
+                    child.material = wire;
+                }
+            });
+            obj.userData.originalMaterials = originalMaterials;
+            obj.userData.isInHologramMode = true;
+        }
+
+        function exitHologramMode(obj) {
+            if (!obj.userData.originalMaterials) return;
+            let i = 0;
+            obj.traverse(child => {
+                if (child.isMesh && obj.userData.originalMaterials[i]) {
+                    child.material = obj.userData.originalMaterials[i++];
+                }
+            });
+            obj.userData.isInHologramMode = false;
+            obj.userData.originalMaterials = null;
+        }
+
+        function globalEmissivePulse() {
+            const originals = [];
+            scene.traverse(o => {
+                if (o.isMesh && o.material.emissive) {
+                    originals.push({
+                        obj: o,
+                        intensity: o.material.emissiveIntensity
+                    });
+                    o.material.emissiveIntensity *= 2.5;
+                }
+            });
+            setTimeout(() => {
+                originals.forEach(item => {
+                    if (item.obj.material) item.obj.material.emissiveIntensity = item.intensity;
+                });
+            }, 300);
+        }
+
+        function setupShadows(object) {
+            object.traverse(child => {
+                if (child.isMesh) {
+                    child.castShadow = true;
+                    child.receiveShadow = true;
+                }
+            });
+        }
+
+        function createTextSprite(message, fontSize = 50, width = 512, height = 128) {
+            const canvas = document.createElement('canvas');
+            const ctx = canvas.getContext('2d');
+            canvas.width = width;
+            canvas.height = height;
+            ctx.clearRect(0, 0, width, height);
+            ctx.font = `Bold ${fontSize}px Arial`;
+            ctx.textAlign = 'center';
+            ctx.fillStyle = 'white';
+            ctx.shadowColor = '#ffffff';
+            ctx.shadowBlur = 12;
+            ctx.shadowOffsetX = 3;
+            ctx.shadowOffsetY = 3;
+            ctx.fillText(message, width / 2, height / 2 + 15);
+
+            const texture = new THREE.CanvasTexture(canvas);
+            const material = new THREE.SpriteMaterial({ 
+                map: texture, 
+                transparent: true, 
+                depthWrite: false,
+                opacity: 0.8
+            });
+
+            const sprite = new THREE.Sprite(material);
+            sprite.scale.set(4, 1, 1);
+            return sprite;
+        }
+
+        function addModel(loader, scene, fileName, x, y, z, scale, options = {}) {
+            const { rotate = false, emissiveColor = null, emissiveIntensity = 0.8, name = '', infoText = '', type = 'text' } = options;
+            loader.load(
+                fileName,
+                (gltf) => {
+                    const obj = gltf.scene;
+                    obj.position.set(x, y, z);
+                    obj.scale.set(scale, scale, scale);
+                    setupShadows(obj);
+                    scene.add(obj);
+
+                    if (emissiveColor !== null) {
+                        obj.traverse(child => {
+                            if (child.isMesh) {
+                                if (Array.isArray(child.material)) {
+                                    child.material = child.material.map(mat => {
+                                        const cloned = mat.clone();
+                                        cloned.emissive = cloned.emissive || new THREE.Color(0x000000);
+                                        cloned.emissive.set(emissiveColor);
+                                        cloned.emissiveIntensity = emissiveIntensity;
+                                        return cloned;
+                                    });
+                                } else {
+                                    const clonedMat = child.material.clone();
+                                    clonedMat.emissive = clonedMat.emissive || new THREE.Color(0x000000);
+                                    clonedMat.emissive.set(emissiveColor);
+                                    clonedMat.emissiveIntensity = emissiveIntensity;
+                                    child.material = clonedMat;
+                                }
+                            }
+                        });
+                    }
+
+                    if (name) {
+                        const textSprite = createTextSprite(name);
+                        textSprite.position.set(0, 2.0, 0);
+                        obj.add(textSprite);
+                        obj.userData = obj.userData || {};
+                        obj.userData.textSprite = textSprite;
+                    }
+
+                    obj.userData = obj.userData || {};
+                    obj.userData.rotate = rotate;
+                    obj.userData.baseEmissiveIntensity = emissiveColor !== null ? emissiveIntensity : 0;
+                    obj.userData.basePosition = new THREE.Vector3(x, y, z);
+                    obj.userData.infoTitle = name;
+                    obj.userData.infoContent = infoText;
+                    obj.userData.type = type;
+                    obj.userData.emissiveColor = emissiveColor;
+                    obj.userData.energyAura = createEnergyAura(obj);
+                    interactiveObjects.push(obj);
+
+                    onModelLoaded();
+                },
+                undefined,
+                (error) => { console.error(`Error loading ${fileName}:`, error); onModelLoaded(); }
+            );
+        }
+
+        const distortionVertexShader = `
+            varying vec2 vUv;
+            void main() {
+                vUv = uv;
+                gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+            }
+        `;
+        const distortionFragmentShader = `
+            uniform float time;
+            varying vec2 vUv;
+            void main() {
+                vec2 uv = vUv - 0.5;
+                float angle = atan(uv.y, uv.x);
+                float dist = length(uv) * 3.0;
+                float swirl = sin(dist * 10.0 - time * 2.0) * 0.03;
+                vec2 offset = vec2(cos(angle + swirl), sin(angle + swirl)) * dist;
+                offset += 0.5;
+                vec3 color = vec3(0.1, 0.3, 0.6) + sin(time + dist * 20.0) * 0.2;
+                gl_FragColor = vec4(color, 0.15);
+            }
+        `;
+
+        function createPortal() {
+            const portalGroup = new THREE.Group();
+            const eggGeo = new THREE.SphereGeometry(1, 64, 64, 0, Math.PI * 2, 0, Math.PI);
+            const eggMat = new THREE.MeshBasicMaterial({
+                color: 0x66aaff,
+                emissive: 0x0066ff,
+                emissiveIntensity: 2.5,
+                transparent: true,
+                opacity: 0.0,
+                side: THREE.DoubleSide,
+                blending: THREE.AdditiveBlending
+            });
+            const egg = new THREE.Mesh(eggGeo, eggMat);
+            egg.rotation.x = Math.PI;
+            portalGroup.add(egg);
+
+            const distortionPlane = new THREE.Mesh(
+                new THREE.PlaneGeometry(2.2, 2.2),
+                new THREE.ShaderMaterial({
+                    vertexShader: distortionVertexShader,
+                    fragmentShader: distortionFragmentShader,
+                    uniforms: { time: { value: 0 } },
+                    transparent: true,
+                    depthWrite: false,
+                    blending: THREE.AdditiveBlending
+                })
+            );
+            distortionPlane.rotation.x = -Math.PI / 2;
+            distortionPlane.position.y = 0.01;
+            portalGroup.add(distortionPlane);
+
+            const particleCount = 500;
+            const particles = new THREE.BufferGeometry();
+            const pos = new Float32Array(particleCount * 3);
+            const sizes = new Float32Array(particleCount);
+            const speeds = new Float32Array(particleCount);
+            for (let i = 0; i < particleCount; i++) {
+                const radius = 1.5 + Math.random() * 1.8;
+                const angle = Math.random() * Math.PI * 2;
+                const height = (Math.random() - 0.5) * 2;
+                pos[i * 3] = Math.cos(angle) * radius;
+                pos[i * 3 + 1] = height;
+                pos[i * 3 + 2] = Math.sin(angle) * radius;
+                sizes[i] = 0.02 + Math.random() * 0.06;
+                speeds[i] = 0.02 + Math.random() * 0.05;
+            }
+            particles.setAttribute('position', new THREE.BufferAttribute(pos, 3));
+            particles.setAttribute('size', new THREE.BufferAttribute(sizes, 1));
+            particles.setAttribute('speed', new THREE.BufferAttribute(speeds, 1));
+            const particleMaterial = new THREE.PointsMaterial({
+                color: 0x88ffff,
+                transparent: true,
+                opacity: 0.0,
+                blending: THREE.AdditiveBlending,
+                sizeAttenuation: true
+            });
+            const particleSystem = new THREE.Points(particles, particleMaterial);
+            portalGroup.add(particleSystem);
+
+            const auraGeo = new THREE.RingGeometry(2.0, 2.3, 128);
+            const auraMat = new THREE.MeshBasicMaterial({
+                color: 0x44ffff,
+                transparent: true,
+                opacity: 0.0,
+                blending: THREE.AdditiveBlending,
+                side: THREE.DoubleSide
+            });
+            const aura = new THREE.Mesh(auraGeo, auraMat);
+            aura.rotation.x = -Math.PI / 2;
+            portalGroup.add(aura);
+
+            portalGroup.userData = { egg, distortionPlane, particleSystem, aura };
+            return portalGroup;
+        }
+
+        function activatePortal() {
+            if (isActivating || !alcaldiaModel || !alcaldiaModel.visible) return;
+            isActivating = true;
+
+            portal = createPortal();
+            portal.position.copy(alcaldiaModel.position);
+            portal.position.y += 1.5;
+            scene.add(portal);
+
+            let progress = 0;
+            const duration = 6.0;
+            const startAlcPos = alcaldiaModel.position.clone();
+            const targetAlcPos = new THREE.Vector3().copy(alcaldiaModel.position).add(new THREE.Vector3(0, 1.5, 0));
+
+            function step() {
+                progress += 1 / 60 / duration;
+                if (progress >= 1) {
+                    alcaldiaModel.visible = false;
+                    if (textSprite) textSprite.visible = false;
+                    scene.remove(portal);
+                    setTimeout(() => { window.location.href = 'dance-room.html'; }, 300);
+                    return;
+                }
+
+                const time = performance.now() / 1000;
+                const easeOut = 1 - Math.pow(1 - progress, 2.5);
+                const scale = Math.min(easeOut * 2.2, 1);
+                portal.scale.set(scale, scale, scale);
+                portal.userData.egg.scale.set(scale, scale, scale);
+                portal.userData.aura.scale.set(scale, scale, scale);
+                portal.userData.distortionPlane.material.uniforms.time.value = time;
+
+                const portalOpacity = Math.min(Math.max((progress - 0.1) * 1.5, 0), 1);
+                portal.userData.egg.material.opacity = portalOpacity * 0.9;
+                portal.userData.egg.material.emissiveIntensity = 2.5 * portalOpacity;
+
+                const fxOpacity = Math.min(Math.max((progress - 0.25) * 1.8, 0), 1);
+                portal.userData.aura.material.opacity = fxOpacity * 0.5;
+                portal.userData.particleSystem.material.opacity = fxOpacity * 0.8;
+
+                const pos = portal.userData.particleSystem.geometry.attributes.position.array;
+                const speeds = portal.userData.particleSystem.geometry.attributes.speed.array;
+                for (let i = 0; i < pos.length; i += 3) {
+                    const x = pos[i];
+                    const z = pos[i + 2];
+                    const angle = Math.atan2(z, x) + speeds[i / 3] * 0.05;
+                    const radius = Math.sqrt(x * x + z * z);
+                    pos[i] = Math.cos(angle) * radius;
+                    pos[i + 2] = Math.sin(angle) * radius;
+                }
+                portal.userData.particleSystem.geometry.attributes.position.needsUpdate = true;
+
+                portal.rotation.y = time * 0.8;
+
+                const absorbStart = 0.4;
+                if (progress > absorbStart) {
+                    const absorbProgress = Math.min((progress - absorbStart) / (1 - absorbStart), 1);
+                    const easeAbsorb = 1 - Math.pow(1 - absorbProgress, 2);
+                    alcaldiaModel.position.lerpVectors(startAlcPos, targetAlcPos, easeAbsorb);
+                    const s = 1 - easeAbsorb * 0.95;
+                    alcaldiaModel.scale.set(s, s, s);
+                    alcaldiaModel.traverse(child => {
+                        if (child.material?.emissive) {
+                            child.material.emissiveIntensity = 1.5 * (1 - easeAbsorb * 0.7);
+                        }
+                    });
+                    if (textSprite) {
+                        textSprite.material.opacity = 1 - easeAbsorb * 0.8;
+                    }
+                }
+
+                requestAnimationFrame(step);
+            }
+            step();
+        }
+
+        const loader = new GLTFLoader().setPath('./models/gltf/');
+
+        // 🎯 Cargar mundo y modelos
+        loader.load('collision-world.glb', (gltf) => {
+            scene.add(gltf.scene);
+            worldOctree.fromGraphNode(gltf.scene);
+            setupShadows(gltf.scene);
+            gltf.scene.traverse(child => { if (child.isMesh) child.material.color.set(0x333333); });
+
+            const helper = new OctreeHelper(worldOctree);
+            helper.visible = false;
+            scene.add(helper);
+
+            addModel(loader, scene, 'logoLLallagua.glb', -10, -1.5, 0, 1, {
+                rotate: true,
+                emissiveColor: 0x00ff66,
+                emissiveIntensity: 0.002,
+                name: 'Sub Alcaldias',
+                infoText: 'En 1899, Llallagua fue creada como Cantón...',
+                type: 'carousel'
+            });
+
+            // ✅ CARGA DE SOAP2 SIN ANIMACIONES DE BAILE — solo estático
+            loader.load('baileSoap6.glb', (gltf) => {
+                const obj = gltf.scene;
+                obj.position.set(-8, -1.7, 5);
+                obj.scale.set(0.6, 0.6, 0.6);
+                setupShadows(obj);
+                scene.add(obj);
+                soap2Model = obj;
+
+                obj.traverse(child => {
+                    if (child.isMesh) {
+                        const mat = child.material;
+                        if (Array.isArray(mat)) {
+                            child.material = mat.map(m => {
+                                const c = m.clone();
+                                c.emissive = c.emissive || new THREE.Color(0x000000);
+                                c.emissive.set(0xffffff);
+                                c.emissiveIntensity = 0.002;
+                                return c;
+                            });
+                        } else {
+                            const c = mat.clone();
+                            c.emissive = c.emissive || new THREE.Color(0x000000);
+                            c.emissive.set(0xffffff);
+                            c.emissiveIntensity = 0.002;
+                            child.material = c;
+                        }
+                    }
+                });
+
+                const textSprite = createTextSprite('Sobre mí');
+                textSprite.position.set(0, 2.0, 0);
+                obj.add(textSprite);
+
+                obj.userData = {
+                    basePosition: new THREE.Vector3(-8, -1.7, 5),
+                    infoTitle: 'Sobre mí',
+                    infoContent: 'Soy Franz Villca Aro, universitario de Ingeniería Informática. Me gusta la tecnología, programar y aprender herramientas nuevas.',
+                    type: 'photo',
+                    emissiveColor: 0xffffff,
+                    baseEmissiveIntensity: 0.002,
+                    energyAura: createEnergyAura(obj),
+                    textSprite: textSprite
+                };
+
+                interactiveObjects.push(obj);
+                onModelLoaded();
+            }, undefined, (error) => {
+                console.error('Error loading baileSoap6.glb:', error);
+                onModelLoaded();
+            });
+
+            addModel(loader, scene, 'ubi.gltf', -12, -1, 5, 0.5, {
+                rotate: true,
+                emissiveColor: 0xff3333,
+                emissiveIntensity: 0.002,
+                name: 'Ubicación',
+                infoText: 'Llallagua se encuentra en la provincia Rafael Bustillo...',
+                type: 'map'
+            });
+
+            loader.load('alcaldia1.glb', (gltf) => {
+                const obj = gltf.scene;
+                obj.position.set(-10.5, 1.2, 13);
+                obj.scale.set(0.01, 0.01, 0.01);
+                setupShadows(obj);
+                scene.add(obj);
+                alcaldiaModel = obj;
+
+                obj.traverse(child => {
+                    if (child.isMesh && child.material.emissive) {
+                        child.material.emissive.set(0xffffaa);
+                        child.material.emissiveIntensity = 1.5;
+                    }
+                });
+
+                const distortionPlane = new THREE.Mesh(
+                    new THREE.PlaneGeometry(6, 6),
+                    new THREE.ShaderMaterial({
+                        vertexShader: distortionVertexShader,
+                        fragmentShader: distortionFragmentShader,
+                        uniforms: { time: { value: 0 } },
+                        transparent: true,
+                        depthWrite: false,
+                        blending: THREE.AdditiveBlending
+                    })
+                );
+                distortionPlane.rotation.x = -Math.PI / 2;
+                distortionPlane.position.y = 1.5;
+                obj.add(distortionPlane);
+
+                const particleCount = 120;
+                const particleGeometry = new THREE.BufferGeometry();
+                const posArray = new Float32Array(particleCount * 3);
+                const sizeArray = new Float32Array(particleCount);
+                const speedArray = new Float32Array(particleCount);
+                for (let i = 0; i < particleCount; i++) {
+                    const radius = 2.5 + Math.random() * 2;
+                    const theta = Math.random() * Math.PI * 2;
+                    const phi = Math.random() * Math.PI;
+                    posArray[i * 3] = Math.sin(phi) * Math.cos(theta) * radius;
+                    posArray[i * 3 + 1] = Math.cos(phi) * radius + 1;
+                    posArray[i * 3 + 2] = Math.sin(phi) * Math.sin(theta) * radius;
+                    sizeArray[i] = 0.05 + Math.random() * 0.1;
+                    speedArray[i] = 0.05 + Math.random() * 0.1;
+                }
+                particleGeometry.setAttribute('position', new THREE.BufferAttribute(posArray, 3));
+                particleGeometry.setAttribute('size', new THREE.BufferAttribute(sizeArray, 1));
+                particleGeometry.setAttribute('speed', new THREE.BufferAttribute(speedArray, 1));
+                const particleMaterial = new THREE.PointsMaterial({
+                    color: 0xffffcc,
+                    size: 0.1,
+                    transparent: true,
+                    opacity: 0.8,
+                    blending: THREE.AdditiveBlending,
+                    depthWrite: false
+                });
+                const particleSystem = new THREE.Points(particleGeometry, particleMaterial);
+                obj.add(particleSystem);
+
+                const createTextSpriteAlcaldia = (message) => {
+                    const canvas = document.createElement('canvas');
+                    const ctx = canvas.getContext('2d');
+                    canvas.width = 1024;
+                    canvas.height = 256;
+                    ctx.clearRect(0, 0, canvas.width, canvas.height);
+                    ctx.font = 'Bold 80px Arial';
+                    ctx.textAlign = 'center';
+                    ctx.fillStyle = 'white';
+                    ctx.shadowColor = '#ffff00';
+                    ctx.shadowBlur = 0.05;
+                    ctx.shadowOffsetX = 4;
+                    ctx.shadowOffsetY = 4;
+                    ctx.fillText(message, 512, 150);
+                    const texture = new THREE.CanvasTexture(canvas);
+                    const material = new THREE.SpriteMaterial({
+                        map: texture,
+                        transparent: true,
+                        depthWrite: false,
+                        opacity: 0.08
+                    });
+                    const sprite = new THREE.Sprite(material);
+                    sprite.scale.set(8, 2, 1);
+                    return sprite;
+                };
+
+                textSprite = createTextSpriteAlcaldia('Alcaldía en 3D');
+                textSprite.position.set(-10.5, 3.0, 12);
+                scene.add(textSprite);
+
+                onModelLoaded();
+
+                if (!document.getElementById('nav-oval')) {
+                    const navHTML = `
+                        <div id="nav-oval">
+                            <div id="nav-logo">LL</div> 
+                            <a href="#" data-target="gamll">GAMLL</a>
+                            <a href="#" data-target="ubicacion">Ubicación</a>
+                            <a href="#" data-target="alcaldia">Alcaldía 3D</a>
+                            <a href="#" data-target="about">Sobre mí</a>
+                        </div>
+                    `;
+                    document.body.insertAdjacentHTML('afterbegin', navHTML);
+
+                    const style = document.createElement('style');
+                    style.textContent = `
+                        #nav-oval {
+                            position: fixed; top: 24px; left: 50%; transform: translateX(-50%);
+                            display: flex; gap: 28px; padding: 14px 32px;
+                            background: rgba(8,28,38,0.75); border: 2px solid #00ff88;
+                            border-radius: 50% / 20%; box-shadow: 0 0 25px rgba(0,255,136,0.6);
+                            backdrop-filter: blur(10px); z-index: 2000; 
+                            font-family: 'Segoe UI', 'Courier New', monospace;
+                        }
+                        #nav-oval a {
+                            color: #e0f8f0; text-decoration: none; font-size: 1.1em; font-weight: 500;
+                            padding: 6px 12px; border-radius: 8px; transition: all 0.3s ease;
+                            position: relative; text-shadow: 0 0 6px rgba(0,255,170,0.7);
+                        }
+                        #nav-oval a:hover {
+                            color: #fff; text-shadow: 0 0 12px #00ffaa; transform: scale(1.08);
+                            background: rgba(0,40,30,0.3);
+                        }
+                        #nav-oval a::after {
+                            content: ''; position: absolute; bottom: 2px; left: 50%;
+                            width: 0; height: 2px; background: #00ffaa;
+                            box-shadow: 0 0 8px #00ffaa; transition: all 0.3s ease;
+                            transform: translateX(-50%);
+                        }
+                        #nav-oval a:hover::after { width: 80%; }
+                        #nav-logo {
+                            width: 32px; height: 32px; background: rgba(0,200,100,0.2);
+                            border-radius: 50%; display: flex; align-items: center; justify-content: center;
+                            font-weight: bold; color: #00ff88; margin-right: 16px;
+                            font-size: 14px; border: 1px solid #00ff66;
+                        }
+                    `;
+                    document.head.appendChild(style);
+
+                    function teleportToFront(obj) {
+                        if (!obj || isActivating || isInteracting) return;
+                        isInteracting = true;
+
+                        const offset = new THREE.Vector3(0, 0, 2.8);
+                        offset.applyQuaternion(obj.quaternion);
+                        const targetPos = obj.position.clone().add(offset);
+                        targetPos.y = playerCollider.end.y;
+
+                        const startPos = playerCollider.end.clone();
+                        const startTime = performance.now();
+
+                        function animate() {
+                            if (isActivating) return;
+                            const elapsed = (performance.now() - startTime) / 1000;
+                            const t = Math.min(elapsed / 1.2, 1);
+                            const ease = t < 0.5 ? 2*t*t : -1 + (4-2*t)*t;
+                            const newPos = new THREE.Vector3().lerpVectors(startPos, targetPos, ease);
+                            playerCollider.start.copy(newPos).y -= 0.65;
+                            playerCollider.end.copy(newPos);
+                            camera.position.copy(newPos);
+                            camera.lookAt(obj.position);
+                            camera.rotation.x = Math.max(-Math.PI/2, Math.min(Math.PI/2, camera.rotation.x));
+                            if (t < 1) requestAnimationFrame(animate);
+                            else {
+                                nearbyObject = obj;
+                                hudFlash();
+                                visualBeep(obj);
+                                createEnergyWave(obj.position.clone().add(new THREE.Vector3(0,1.2,0)));
+                                if (!obj.userData?.isInHologramMode) enterHologramMode(obj);
+                                isInteracting = false;
+                            }
+                        }
+                        animate();
+                    }
+
+                    document.querySelectorAll('#nav-oval a').forEach(link => {
+                        link.addEventListener('click', e => {
+                            e.preventDefault();
+                            const key = e.currentTarget.dataset.target;
+                            let model = null;
+                            if (key === 'alcaldia') model = alcaldiaModel;
+                            else if (key === 'about') model = soap2Model;
+                            else if (key === 'ubicacion') model = interactiveObjects.find(o => o.userData?.infoTitle.includes('Ubic'));
+                            else if (key === 'gamll') model = interactiveObjects.find(o => o.userData?.infoTitle === 'Sub Alcaldias');
+                            if (model) {
+                                document.getElementById('minerCursor').style.display = 'flex';
+                                hudFlash();
+                                teleportToFront(model);
+                            }
+                        });
+                    });
+
+                    const nav = document.getElementById('nav-oval');
+                    if (nav) {
+                        let t = 0;
+                        function pulse() {
+                            t += 0.02;
+                            const i = 0.4 + Math.sin(t)*0.2;
+                            nav.style.boxShadow = `0 0 ${20+i*10}px rgba(0,255,136,${0.4+i*0.3})`;
+                            requestAnimationFrame(pulse);
+                        }
+                        pulse();
+                    }
+                }
+            }, undefined, (error) => { console.error('Error loading alcaldia2.glb:', error); onModelLoaded(); });
+
+            onModelLoaded();
+        }, undefined, (error) => { console.error('Error loading collision-world.glb:', error); onModelLoaded(); });
+
+        const tempVector = new THREE.Vector3();
+
+        function getForwardVector() { camera.getWorldDirection(tempVector); tempVector.y = 0; return tempVector.normalize(); }
+        function getSideVector() { camera.getWorldDirection(tempVector); tempVector.y = 0; tempVector.normalize(); return tempVector.cross(camera.up); }
+
+        function controls(dt) {
+            const speedDelta = dt * (playerOnFloor ? 25 : 8);
+            if (keyStates['KeyW']) playerVelocity.add(getForwardVector().multiplyScalar(speedDelta));
+            if (keyStates['KeyS']) playerVelocity.add(getForwardVector().multiplyScalar(-speedDelta));
+            if (keyStates['KeyA']) playerVelocity.add(getSideVector().multiplyScalar(-speedDelta));
+            if (keyStates['KeyD']) playerVelocity.add(getSideVector().multiplyScalar(speedDelta));
+            if (playerOnFloor && keyStates['Space']) playerVelocity.y = 15;
+        }
+
+        function playerCollisions() {
+            const result = worldOctree.capsuleIntersect(playerCollider);
+            playerOnFloor = false;
+            if (result) {
+                playerOnFloor = result.normal.y > 0;
+                if (!playerOnFloor) {
+                    playerVelocity.addScaledVector(result.normal, -result.normal.dot(playerVelocity));
+                }
+                if (result.depth >= 1e-10) {
+                    playerCollider.translate(result.normal.multiplyScalar(result.depth));
+                }
+            }
+        }
+
+        function updatePlayer(dt) {
+            let damping = Math.exp(-4 * dt) - 1;
+            if (!playerOnFloor) {
+                playerVelocity.y -= GRAVITY * dt;
+                damping *= 0.1;
+            }
+            playerVelocity.addScaledVector(playerVelocity, damping);
+            playerCollider.translate(playerVelocity.clone().multiplyScalar(dt));
+            playerCollisions();
+            camera.position.copy(playerCollider.end);
+        }
+
+        function teleportPlayerIfOob() {
+            if (camera.position.y <= -25) {
+                playerCollider.start.set(0, 0.35, 0);
+                playerCollider.end.set(0, 1, 0);
+                camera.position.copy(playerCollider.end);
+                camera.rotation.set(0, 0, 0);
+            }
+        }
+
+        function throwBall() {
+            const sphere = spheres[sphereIdx];
+            const holdTime = (performance.now() - mouseTime) * 0.001;
+            const impulse = 15 + 30 * (1 - Math.exp(-holdTime));
+            camera.getWorldDirection(tempVector);
+            sphere.collider.center.copy(playerCollider.end).addScaledVector(tempVector, playerCollider.radius * 1.5);
+            sphere.velocity.copy(tempVector).multiplyScalar(impulse);
+            sphere.velocity.addScaledVector(playerVelocity, 2);
+            sphereIdx = (sphereIdx + 1) % spheres.length;
+        }
+
+        function updateSpheres(dt) {
+            spheres.forEach(sphere => {
+                sphere.collider.center.addScaledVector(sphere.velocity, dt);
+                const result = worldOctree.sphereIntersect(sphere.collider);
+                if (result) {
+                    sphere.velocity.addScaledVector(result.normal, -result.normal.dot(sphere.velocity) * 1.5);
+                    sphere.collider.center.add(result.normal.multiplyScalar(result.depth));
+                } else {
+                    sphere.velocity.y -= GRAVITY * dt;
+                }
+                const damping = Math.exp(-1.5 * dt) - 1;
+                sphere.velocity.addScaledVector(sphere.velocity, damping);
+            });
+            for (const s of spheres) {
+                s.mesh.position.copy(s.collider.center);
+            }
+        }
+
+        function typeText(element, text, delay = 30) {
+            element.textContent = '';
+            element.style.opacity = '1';
+            let i = 0;
+            const timer = setInterval(() => {
+                if (i < text.length) {
+                    element.textContent += text.charAt(i);
+                    i++;
+                } else {
+                    clearInterval(timer);
+                }
+            }, delay);
+        }
+
+        function showEmbeddedMap() {
+            const infoPanel = document.getElementById('infoPanel');
+            const infoTitle = document.getElementById('infoTitle');
+            const infoContent = document.getElementById('infoContent');
+            infoTitle.textContent = '📍 Ubicación';
+            infoContent.innerHTML = `
+                <div style="width:100%; height:200px; border-radius:10px; overflow:hidden; margin-top:12px; box-shadow: inset 0 0 12px rgba(0,255,136,0.4);">
+                    <iframe 
+                        src="https://www.google.com/maps/embed?pb=!1m14!1m12!1m3!1d848.160296900399!2d-66.5862745141905!3d-18.42297620055729!2m3!1f0!2f0!3f0!3m2!1i1024!2i768!4f13.1!5e0!3m2!1ses!2sbo!4v1763437325165!5m2!1ses!2sbo" 
+                        width="100%" 
+                        height="100%" 
+                        style="border:0; margin:-1px;"
+                        allowfullscreen="" 
+                        loading="lazy"
+                        referrerpolicy="no-referrer-when-downgrade">
+                    </iframe>
+                </div>
+                <p style="margin-top:16px; font-size:0.95em; line-height:1.5; color:#e0f8f0;">
+                    Llallagua, Potosí, Bolivia 🇧🇴<br>
+                    <small style="color:#88ccaa;">Coordenadas: -18.422976, -66.586275</small>
+                </p>
+            `;
+        }
+
+        function createCarouselHTML() {
+            return `
+                <div class="carousel-container">
+                    <div class="carousel-track">
+                        <div class="carousel-slide"><img src="./files/22.jpg" alt="Alcaldia 22 de Diciembre"></div>
+                        <div class="carousel-slide"><img src="./files/siglo.jpg" alt="Siglo XX"></div>
+                        <div class="carousel-slide"><img src="./files/cata.jpg" alt="Catavi"></div>
+                    </div>
+                    <div class="carousel-nav">
+                        <div class="carousel-dot active" data-index="0"></div>
+                        <div class="carousel-dot" data-index="1"></div>
+                        <div class="carousel-dot" data-index="2"></div>
+                    </div>
+                </div>
+                <p style="margin-top:16px; font-size:0.95em; line-height:1.5; color:#e0f8f0;">
+                    HISTORIA DE LLALLAGUA<br><br>
+                    En 1899, Llallagua fue creada como Cantón por el Decreto Supremo de 27 de diciembre del mismo año, posteriormente en 1957, por Ley de 22 de diciembre, fue instituido como capital de la Tercera Sección de la Provincia Rafael Bustillo, adquiriendo así su independencia administrativa con relación a la comuna de Uncía a partir del 1' de agosto de 1958. Finalmente por Ley del 10 de noviembre de 1986 es reconocida como ciudad.
+                </p>
+                <div class="social-links">
+                    <a href="https://instagram.com/gamll_oficial" target="_blank" class="social-link">
+                        <svg class="social-icon" viewBox="0 0 24 24"><path d="M12 2.163c3.204 0 3.584.012 4.85.07 3.252.148 4.771 1.691 4.919 4.919.058 1.265.069 1.645.069 4.849 0 3.205-.012 3.584-.069 4.849-.149 3.225-1.664 4.771-4.919 4.919-1.266.058-1.644.07-4.85.07-3.204 0-3.584-.012-4.849-.07-3.26-.149-4.771-1.699-4.919-4.92-.058-1.265-.07-1.644-.07-4.849 0-3.204.013-3.583.07-4.849.149-3.227 1.664-4.771 4.919-4.919 1.266-.057 1.645-.069 4.849-.069zm0-2.163c-3.259 0-3.667.014-4.947.072-4.358.2-6.78 2.618-6.98 6.98-.059 1.281-.073 1.689-.073 4.948 0 3.259.014 3.668.072 4.948.2 4.358 2.618 6.78 6.98 6.98 1.281.058 1.689.072 4.948.072 3.259 0 3.668-.014 4.948-.072 4.354-.2 6.782-2.618 6.979-6.98.059-1.28.073-1.689.073-4.948 0-3.259-.014-3.667-.072-4.947-.196-4.354-2.617-6.78-6.979-6.98-1.281-.059-1.69-.073-4.949-.073zm0 5.838c-3.403 0-6.162 2.759-6.162 6.162s2.759 6.163 6.162 6.163 6.162-2.759 6.162-6.163c0-3.403-2.759-6.162-6.162-6.162zm0 10.162c-2.209 0-4-1.79-4-4 0-2.209 1.791-4 4-4s4 1.791 4 4c0 2.21-1.791 4-4 4zm6.406-11.845c-.796 0-1.441.645-1.441 1.44s.645 1.44 1.441 1.44c.795 0 1.439-.645 1.439-1.44s-.644-1.44-1.439-1.44z"/></svg>
+                        Instagram
+                    </a>
+                    <a href="https://www.facebook.com/profile.php?id=100069102674188#" target="_blank" class="social-link">
+                        <svg class="social-icon" viewBox="0 0 24 24"><path d="M22.675 0h-21.35c-.732 0-1.325.593-1.325 1.325v21.351c0 .731.593 1.324 1.325 1.324h11.495v-9.294h-3.128v-3.622h3.128v-2.671c0-3.1 1.893-4.788 4.659-4.788 1.325 0 2.463.099 2.795.143v3.24l-1.918.001c-1.504 0-1.795.715-1.795 1.763v2.313h3.587l-.467 3.622h-3.12v9.293h6.116c.73 0 1.323-.593 1.323-1.325v-21.35c0-.732-.593-1.325-1.325-1.325z"/></svg>
+                        Facebook
+                    </a>
+                </div>
+            `;
+        }
+
+        function updateCarousel() {
+            const track = document.querySelector('.carousel-track');
+            const dots = document.querySelectorAll('.carousel-dot');
+            if (!track || !dots.length) return;
+            track.style.transform = `translateX(-${carouselIndex * 33.333}%)`;
+            dots.forEach((dot, i) => dot.classList.toggle('active', i === carouselIndex));
+        }
+
+        function initCarousel() {
+            const dots = document.querySelectorAll('.carousel-dot');
+            dots.forEach(dot => {
+                dot.addEventListener('click', () => {
+                    carouselIndex = parseInt(dot.dataset.index);
+                    updateCarousel();
+                });
+            });
+            setInterval(() => {
+                if (isInfoPanelOpen && currentInfoObject?.userData?.infoTitle === 'Sub Alcaldias') {
+                    carouselIndex = (carouselIndex + 1) % 3;
+                    updateCarousel();
+                }
+            }, 5000);
+        }
+
+        function createPhotoHTML() {
+            return `
+                <div class="single-photo">
+                    <img src="./files/foto.png" alt="Sobre mí">
+                </div>
+                <p style="margin-top:16px; font-size:0.95em; line-height:1.5; color:#e0f8f0;">
+                    Soy Franz Villca Aro, universitario de Ingeniería Informática. Me gusta la tecnología, programar y aprender herramientas nuevas.
+                </p>
+                <div class="social-links">
+                    <a href="https://instagram.com/tu_usuario" target="_blank" class="social-link">
+                        <svg class="social-icon" viewBox="0 0 24 24"><path d="M12 2.163c3.204 0 3.584.012 4.85.07 3.252.148 4.771 1.691 4.919 4.919.058 1.265.069 1.645.069 4.849 0 3.205-.012 3.584-.069 4.849-.149 3.225-1.664 4.771-4.919 4.919-1.266.058-1.644.07-4.85.07-3.204 0-3.584-.012-4.849-.07-3.26-.149-4.771-1.699-4.919-4.92-.058-1.265-.07-1.644-.07-4.849 0-3.204.013-3.583.07-4.849.149-3.227 1.664-4.771 4.919-4.919 1.266-.057 1.645-.069 4.849-.069zm0-2.163c-3.259 0-3.667.014-4.947.072-4.358.2-6.78 2.618-6.98 6.98-.059 1.281-.073 1.689-.073 4.948 0 3.259.014 3.668.072 4.948.2 4.358 2.618 6.78 6.98 6.98 1.281.058 1.689.072 4.948.072 3.259 0 3.668-.014 4.948-.072 4.354-.2 6.782-2.618 6.979-6.98.059-1.28.073-1.689.073-4.948 0-3.259-.014-3.667-.072-4.947-.196-4.354-2.617-6.78-6.979-6.98-1.281-.059-1.69-.073-4.949-.073zm0 5.838c-3.403 0-6.162 2.759-6.162 6.162s2.759 6.163 6.162 6.163 6.162-2.759 6.162-6.163c0-3.403-2.759-6.162-6.162-6.162zm0 10.162c-2.209 0-4-1.79-4-4 0-2.209 1.791-4 4-4s4 1.791 4 4c0 2.21-1.791 4-4 4zm6.406-11.845c-.796 0-1.441.645-1.441 1.44s.645 1.44 1.441 1.44c.795 0 1.439-.645 1.439-1.44s-.644-1.44-1.439-1.44z"/></svg>
+                        Instagram
+                    </a>
+                    <a href="https://www.facebook.com/fermin.calizaya.9" target="_blank" class="social-link">
+                        <svg class="social-icon" viewBox="0 0 24 24"><path d="M22.675 0h-21.35c-.732 0-1.325.593-1.325 1.325v21.351c0 .731.593 1.324 1.325 1.324h11.495v-9.294h-3.128v-3.622h3.128v-2.671c0-3.1 1.893-4.788 4.659-4.788 1.325 0 2.463.099 2.795.143v3.24l-1.918.001c-1.504 0-1.795.715-1.795 1.763v2.313h3.587l-.467 3.622h-3.12v9.293h6.116c.73 0 1.323-.593 1.323-1.325v-21.35c0-.732-.593-1.325-1.325-1.325z"/></svg>
+                        Facebook
+                    </a>
+                    <a href="https://linkedin.com/in/tu_usuario" target="_blank" class="social-link">
+                        <svg class="social-icon" viewBox="0 0 24 24"><path d="M20.447 20.452h-3.554v-5.569c0-1.328-.027-3.037-1.852-3.037-1.853 0-2.136 1.445-2.136 2.939v5.667H9.351V9h3.414v1.561h.046c.477-.9 1.637-1.85 3.37-1.85 3.601 0 4.267 2.37 4.267 5.455v6.286zM5.337 7.433c-1.144 0-2.063-.926-2.063-2.065 0-1.138.92-2.063 2.063-2.063 1.14 0 2.064.925 2.064 2.063 0 1.139-.925 2.065-2.064 2.065zm1.782 13.019H3.555V9h3.564v11.452zM22.225 0H1.771C.792 0 0 .774 0 1.729v20.542C0 23.227.792 24 1.771 24h20.451C23.2 24 24 23.227 24 22.271V1.729C24 .774 23.2 0 22.222 0h.003z"/></svg>
+                        LinkedIn
+                    </a>
+                    <a href="https://github.com/NewwKing/" target="_blank" class="social-link">
+                        <svg class="social-icon" viewBox="0 0 24 24"><path d="M12 .297c-6.63 0-12 5.373-12 12 0 5.303 3.438 9.8 8.205 11.385.6.113.82-.258.82-.577 0-.285-.01-1.04-.015-2.04-3.338.724-4.042-1.61-4.042-1.61C4.422 18.07 3.633 17.7 3.633 17.7c-1.087-.744.084-.729.084-.729 1.205.084 1.838 1.236 1.838 1.236 1.07 1.835 2.809 1.305 3.495.998.108-.776.417-1.305.76-1.605-2.665-.3-5.466-1.332-5.466-5.93 0-1.31.465-2.38 1.235-3.22-.135-.303-.54-1.523.105-3.176 0 0 1.005-.322 3.3 1.23.96-.267 1.98-.399 3-.405 1.02.006 2.04.138 3 .405 2.28-1.552 3.285-1.23 3.285-1.23.645 1.653.24 2.873.12 3.176.765.84 1.23 1.91 1.23 3.22 0 4.61-2.805 5.625-5.475 5.92.42.36.81 1.096.81 2.22 0 1.606-.015 2.896-.015 3.286 0 .315.21.69.825.57C20.565 22.092 24 17.592 24 12.297c0-6.627-5.373-12-12-12"/></svg>
+                        GitHub
+                    </a>
+                </div>
+                <div style="
+    width: 280px;
+    background: linear-gradient(145deg, #0a1a25, #050f15);
+    color: #00ffaa;
+    padding: 20px;
+    border-radius: 14px;
+    text-align: center;
+    margin: 20px auto;
+    cursor: pointer;
+    border: 1px solid #00ff88;
+    box-shadow: 
+        0 4px 0 #005533,
+        0 8px 20px rgba(0,0,0,0.5);
+    transition: transform 0.2s;
+" 
+onclick="window.location.href='dance-room.html'"
+onmouseover="this.style.transform='translateY(-2px)'"
+onmouseout="this.style.transform='translateY(0)'">
+    <div style="font-size:24px; margin-bottom:8px;">🎛️ DANCE ROOM</div>
+    <div style="font-size:15px; color:#88ffcc;">
+        Thriller + Llallagua
+    </div>
+    <div style="
+        background: #003322; 
+        color: #00ffaa; 
+        padding: 6px 12px; 
+        border-radius: 6px; 
+        margin-top: 12px;
+        font-size: 14px;
+    ">ENTER →</div>
+</div>
+            `;
+        }
+
+        function toggleInfoPanel(obj) {
+            const infoPanel = document.getElementById('infoPanel');
+            const infoTitle = document.getElementById('infoTitle');
+            const infoContent = document.getElementById('infoContent');
+
+            if (isInfoPanelOpen && currentInfoObject === obj) {
+                infoPanel.style.animation = 'slideOutRight 0.4s forwards';
+                infoPanel.style.pointerEvents = 'none';
+                setTimeout(() => {
+                    infoPanel.style.opacity = '0';
+                    isInfoPanelOpen = false;
+                    currentInfoObject = null;
+                    carouselIndex = 0;
+                    if (obj && obj.userData?.isInHologramMode) {
+                        exitHologramMode(obj);
+                    }
+                }, 400);
+            } else {
+                if (isInfoPanelOpen && currentInfoObject && currentInfoObject.userData?.isInHologramMode) {
+                    exitHologramMode(currentInfoObject);
+                }
+                currentInfoObject = obj;
+                isInfoPanelOpen = true;
+                infoTitle.textContent = obj.userData.infoTitle;
+
+                switch (obj.userData.type) {
+                    case 'map':
+                        showEmbeddedMap();
+                        break;
+                    case 'carousel':
+                        infoContent.innerHTML = createCarouselHTML();
+                        setTimeout(() => { initCarousel(); updateCarousel(); }, 100);
+                        break;
+                    case 'photo':
+                        infoContent.innerHTML = createPhotoHTML();
+                        const photoDiv = infoContent.querySelector('.single-photo');
+                        if (photoDiv) {
+                            photoDiv.style.animation = 'glitchPhoto 4s infinite';
+                        }
+                        break;
+                    default:
+                        typeText(infoTitle, obj.userData.infoTitle, 40);
+                        typeText(infoContent, obj.userData.infoContent, 25);
+                }
+
+                infoPanel.style.opacity = '1';
+                infoPanel.style.pointerEvents = 'auto';
+                infoPanel.style.animation = 'glitchIn 0.4s, slideInRight 0.5s';
+                visualBeep(obj);
+                globalEmissivePulse();
+                createEnergyWave(obj.position.clone().add(new THREE.Vector3(0, 1.2, 0)));
+                if (!obj.userData.isInHologramMode) {
+                    enterHologramMode(obj);
+                }
+            }
+        }
+
+        function onWindowResize() {
+            camera.aspect = window.innerWidth / window.innerHeight;
+            camera.updateProjectionMatrix();
+            renderer.setSize(window.innerWidth, window.innerHeight);
+            composer.setSize(window.innerWidth, window.innerHeight);
+            bloomPass.setSize(window.innerWidth, window.innerHeight);
+        }
+
+        function animate() {
+            const deltaTime = Math.min(0.05, clock.getDelta()) / STEPS_PER_FRAME;
+
+            for (let i = 0; i < STEPS_PER_FRAME; i++) {
+                controls(deltaTime);
+                updatePlayer(deltaTime);
+                updateSpheres(deltaTime);
+                teleportPlayerIfOob();
+            }
+
+            if (alcaldiaModel && !isActivating) {
+                const distance = camera.position.distanceTo(alcaldiaModel.position);
+                isNearAlcaldia = distance < 3;
+                if (isNearAlcaldia && keyStates['KeyE'] && !isInteracting) {
+                    keyStates['KeyE'] = false;
+                    isInteracting = true;
+                    hudFlash();
+                    setTimeout(() => { isInteracting = false; }, 500);
+                    activatePortal();
+                }
+            }
+
+            nearbyObject = null;
+            let minDist = Infinity;
+            for (const obj of interactiveObjects) {
+                if (!obj.visible) continue;
+                const distance = camera.position.distanceTo(obj.position);
+                if (distance < 2.5 && distance < minDist) {
+                    minDist = distance;
+                    nearbyObject = obj;
+                }
+            }
+
+            interactiveObjects.forEach(obj => {
+                const aura = obj.userData.energyAura;
+                if (!aura) return;
+                const distance = camera.position.distanceTo(obj.position);
+                const visible = distance < 2.5;
+                aura.visible = visible;
+                if (visible) {
+                    const time = clock.getElapsedTime();
+                    const scale = 1 + Math.sin(time * 3) * 0.1;
+                    const opacity = 0.15 + Math.sin(time * 2.5) * 0.1;
+                    aura.children[0].scale.setScalar(scale);
+                    aura.children[0].material.opacity = opacity;
+                }
+            });
+
+            if (keyStates['KeyE'] && !isActivating && !isInteracting) {
+                keyStates['KeyE'] = false;
+                isInteracting = true;
+                setTimeout(() => { isInteracting = false; }, 300);
+                if (nearbyObject) {
+                    toggleInfoPanel(nearbyObject);
+                } else if (isInfoPanelOpen) {
+                    toggleInfoPanel(currentInfoObject);
+                }
+            }
+
+            if (!isActivating) {
+                const time = clock.getElapsedTime();
+                for (const obj of interactiveObjects) {
+                    if (!obj.visible) continue;
+                    const dist = camera.position.distanceTo(obj.position);
+                    if (dist > 5 && obj !== alcaldiaModel) continue;
+                    if (obj.userData?.rotate && obj !== soap2Model) {
+                        obj.rotation.y += 0.005;
+                        const pulse = Math.sin(time * 2) * 0.2 + 1.0;
+                        obj.traverse(child => {
+                            if (child.isMesh && child.material.emissive) {
+                                child.material.emissiveIntensity = obj.userData.baseEmissiveIntensity * pulse;
+                            }
+                        });
+                        if (obj.userData.textSprite) {
+                            obj.userData.textSprite.position.y = 2.0 + Math.sin(time * 1.5) * 0.1;
+                        }
+                    }
+                }
+            }
+
+            if (alcaldiaModel && !isActivating) {
+                const time = clock.getElapsedTime();
+                const pulse = Math.sin(time * 2) * 0.3 + 0.7;
+                alcaldiaModel.rotation.y += 0.003;
+                alcaldiaModel.traverse(child => {
+                    if (child.isMesh && child.material.emissive) {
+                        child.material.emissiveIntensity = 1.5 * pulse;
+                    }
+                });
+
+                const distortionMesh = alcaldiaModel.children.find(c => c.material?.uniforms?.time);
+                if (distortionMesh) distortionMesh.material.uniforms.time.value = time;
+
+                const particleSystem = alcaldiaModel.children.find(c => c.isPoints);
+                if (particleSystem) {
+                    const pos = particleSystem.geometry.attributes.position.array;
+                    const speeds = particleSystem.geometry.attributes.speed.array;
+                    for (let i = 0; i < pos.length; i += 3) {
+                        const idx = i / 3;
+                        pos[i + 1] += speeds[idx] * deltaTime * 10;
+                        if (pos[i + 1] > 6) pos[i + 1] = 0;
+                        pos[i] = Math.sin(time * 0.5 + idx) * (2 + Math.sin(time * 0.3 + idx));
+                        pos[i + 2] = Math.cos(time * 0.5 + idx) * (2 + Math.cos(time * 0.3 + idx));
+                    }
+                    particleSystem.geometry.attributes.position.needsUpdate = true;
+                }
+            }
+
+            if (textSprite && !isActivating) {
+                const time = clock.getElapsedTime();
+                textSprite.position.y = 3.0 + Math.sin(time * 1.5) * 0.2;
+            }
+
+            composer.render();
+            stats.update();
+        }
+
+        renderer.setAnimationLoop(animate);
+    </script>
+</body>
+</html>
